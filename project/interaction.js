@@ -72,7 +72,7 @@ export function setupInteractions(
     MAX_DRAG * LAUNCH_SCALE;
 
   const PROJECTILE_RADIUS = 0.25;
-  const PROJECTILE_MASS = 1;
+  let projectileMass = 1;
 
   const GRAVITY = 9.81;
 
@@ -135,8 +135,7 @@ export function setupInteractions(
 
     resetInteraction();
 
-    launchAngle = 35;
-    launchPower = 0.8;
+    syncLaunchControls();
 
     world.addForce(spring);
   }
@@ -251,11 +250,11 @@ export function setupInteractions(
       vx,
       vy,
 
-      m: PROJECTILE_MASS,
+      m: projectileMass,
 
       radius: PROJECTILE_RADIUS,
 
-      color: '#38bdf8'
+      color: '#ff8200'
 
     }));
 
@@ -294,6 +293,8 @@ export function setupInteractions(
     };
 
     keyboardAiming = true;
+
+    syncLaunchControls();
   }
 
   // ========================================
@@ -365,7 +366,7 @@ export function setupInteractions(
           event.preventDefault();
 
           launchPower = Math.max(
-            0.05,
+            0.5 / MAX_LAUNCH_SPEED,
             launchPower - 0.05
           );
 
@@ -718,19 +719,39 @@ export function setupInteractions(
 
     ctx.save();
 
-    // Wooden frame
-    ctx.strokeStyle = '#a67546';
-    ctx.lineWidth = 7;
+    // Metallic laboratory slingshot frame
+
+    const frameGradient = ctx.createLinearGradient(
+
+        x - 16,
+
+        y,
+
+        x + 16,
+
+        y
+
+    );
+
+    frameGradient.addColorStop(0, '#58595b');
+
+    frameGradient.addColorStop(0.5, '#b8b8bc');
+
+    frameGradient.addColorStop(1, '#58595b');
+
+    ctx.strokeStyle = frameGradient;
+
+    ctx.lineWidth = 8;
     ctx.lineCap = 'round';
 
     ctx.beginPath();
 
-    ctx.moveTo(x, y + 35);
-    ctx.lineTo(x, y);
-    ctx.lineTo(x - 13, y - 20);
+    ctx.moveTo(x, sy(world.groundY));
+    ctx.lineTo(x, y - 5);
+    ctx.lineTo(x - 19, y - 32);
 
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 13, y - 20);
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x + 19, y - 32);
 
     ctx.stroke();
 
@@ -744,7 +765,7 @@ export function setupInteractions(
         sx(launcher.x + MAX_DRAG) - x
       );
 
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#ff8200';
       ctx.lineWidth = 1;
 
       ctx.setLineDash([5, 5]);
@@ -767,22 +788,27 @@ export function setupInteractions(
       const py = sy(aimEnd.y);
 
       // Elastic bands
-      ctx.strokeStyle = '#c99a66';
+      ctx.strokeStyle = '#ff8200';
       ctx.lineWidth = 3;
 
       ctx.beginPath();
 
-      ctx.moveTo(x - 13, y - 20);
+      ctx.moveTo(x - 19, y - 32);
       ctx.lineTo(px, py);
-      ctx.lineTo(x + 13, y - 20);
+      ctx.lineTo(x + 19, y - 32);
 
       ctx.stroke();
 
       // Projectile
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#ff8200';
 
       ctx.beginPath();
-      ctx.arc(px, py, 10, 0, 2 * Math.PI);
+      ctx.arc(
+        px,
+        py, 
+        Math.abs(sx(launcher.x + PROJECTILE_RADIUS) - x), 
+        0, 
+        2 * Math.PI);
       ctx.fill();
 
       // ====================================
@@ -830,7 +856,7 @@ export function setupInteractions(
 
       if (keyboardAiming) {
 
-        ctx.fillStyle = '#facc15';
+        ctx.fillStyle = '#ffb466';
 
         ctx.fillText(
           'ENTER to launch',
@@ -842,26 +868,32 @@ export function setupInteractions(
     } else {
 
       // Resting elastic bands
-      ctx.strokeStyle = '#c99a66';
+      ctx.strokeStyle = '#ff8200';
       ctx.lineWidth = 3;
 
       ctx.beginPath();
 
-      ctx.moveTo(x - 13, y - 20);
+      ctx.moveTo(x - 19, y - 32);
       ctx.lineTo(x, y);
-      ctx.lineTo(x + 13, y - 20);
+      ctx.lineTo(x + 19, y - 32);
 
       ctx.stroke();
 
       // Loaded projectile
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#ff8200';
 
       ctx.beginPath();
-      ctx.arc(x, y, 10, 0, 2 * Math.PI);
+      ctx.arc(
+        x,
+        y,
+        Math.abs(sx(launcher.x + PROJECTILE_RADIUS) - x),
+        0,
+        2 * Math.PI
+      );
       ctx.fill();
 
       // Keyboard instructions
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#e5e5e5';
 
       ctx.font = '12px monospace';
       ctx.textAlign = 'left';
@@ -912,7 +944,7 @@ export function setupInteractions(
     // Billiards aiming line
     if (!isSlingshot) {
 
-      ctx.strokeStyle = '#facc15';
+      ctx.strokeStyle = '#ffb466';
       ctx.lineWidth = 2;
 
       ctx.beginPath();
@@ -931,7 +963,7 @@ export function setupInteractions(
     }
 
     // Projectile trajectory
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#ffb466';
 
     for (let i = 1; i <= 60; i++) {
 
@@ -971,19 +1003,23 @@ export function setupInteractions(
         break;
       }
 
-      ctx.beginPath();
+      ctx.globalAlpha = Math.max(
+    0.25,
+    1 - i / 75
+);
 
-      ctx.arc(
+    ctx.beginPath();
+
+    ctx.arc(
         sx(x),
         sy(y),
-        2,
+        Math.max(1.5, 3 - i * 0.025),
         0,
         2 * Math.PI
-      );
+    );
 
-      ctx.fill();
+    ctx.fill();
     }
-
     ctx.restore();
   }
 
@@ -1053,6 +1089,133 @@ export function setupInteractions(
       world
     );
   }
+  // ==========================================
+// PRECISE LAUNCH INSTRUMENTATION
+// ==========================================
+
+const massInput =
+    document.getElementById('projectile-mass');
+
+const angleInput =
+    document.getElementById('launch-angle');
+
+const velocityInput =
+    document.getElementById('launch-velocity');
+
+const momentumReadout =
+    document.getElementById('launch-momentum');
+
+const energyReadout =
+    document.getElementById('launch-energy');
+
+const preciseLaunchButton =
+    document.getElementById('precise-launch');
+
+function readBounded(input, fallback, min, max) {
+    const value = input.valueAsNumber;
+
+    return Number.isFinite(value)
+        ? Math.max(min, Math.min(max, value))
+        : fallback;
+}
+
+function updateLaunchReadouts() {
+    const velocity =
+        launchPower * MAX_LAUNCH_SPEED;
+
+    const momentum =
+        projectileMass * velocity;
+
+    const energy =
+        0.5 * projectileMass * velocity ** 2;
+
+    momentumReadout.textContent =
+        `${momentum.toFixed(2)} kg·m/s`;
+
+    energyReadout.textContent =
+        `${energy.toFixed(2)} J`;
+}
+
+function syncLaunchControls() {
+    massInput.value = projectileMass;
+
+    angleInput.value =
+        Number(launchAngle.toFixed(1));
+
+    velocityInput.value =
+        Number(
+            (launchPower * MAX_LAUNCH_SPEED)
+                .toFixed(2)
+        );
+
+    updateLaunchReadouts();
+}
+
+function readLaunchControls() {
+    projectileMass = readBounded(
+        massInput, projectileMass, 0.25, 5
+    );
+
+    launchAngle = readBounded(
+        angleInput, launchAngle, 0, 85
+    );
+
+    const velocity = readBounded(
+        velocityInput,
+        launchPower * MAX_LAUNCH_SPEED,
+        0.5,
+        MAX_LAUNCH_SPEED
+    );
+
+    launchPower =
+        velocity / MAX_LAUNCH_SPEED;
+
+    syncLaunchControls();
+}
+
+for (const input of [
+    massInput,
+    angleInput,
+    velocityInput
+]) {
+    input.addEventListener('change', () => {
+
+        readLaunchControls();
+
+        if (
+            getScene() === 'slingshot' &&
+            pointerId === null
+        ) {
+            updateKeyboardAim();
+        }
+    });
+}
+
+preciseLaunchButton.addEventListener(
+    'click',
+    () => {
+        if (getScene() !== 'slingshot') return;
+        if (pointerId !== null) return;
+
+        readLaunchControls();
+
+        const angle =
+            launchAngle * Math.PI / 180;
+
+        const velocity =
+            launchPower * MAX_LAUNCH_SPEED;
+
+        launchProjectile(
+            getWorld(),
+            velocity * Math.cos(angle),
+            velocity * Math.sin(angle)
+        );
+
+        resetInteraction();
+    }
+);
+
+syncLaunchControls();
 
   // ========================================
   // PUBLIC METHODS

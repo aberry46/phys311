@@ -5,6 +5,41 @@
 //
 
 // ==========================================
+// CONTACT SOLVER PARAMETERS
+// ==========================================
+
+const CONTACT = Object.freeze({
+
+  RESTING_SPEED: 0.15,
+
+  CONSERVATIVE_GROUND_SLOP: 0.0005,
+
+  CONSERVATIVE_RECT_SLOP: 0.002,
+
+  CONSERVATIVE_CORRECTION: 0.25
+
+});
+
+function effectiveRestitution(
+  normalVelocity,
+  restitution,
+  conservative,
+  restingThreshold = 0.5
+) {
+
+  // Preserve elastic impulses in conservative mode.
+  if (conservative) return 1;
+
+  // Suppress low-speed bouncing in gameplay.
+  if (Math.abs(normalVelocity) < restingThreshold) {
+    return 0;
+  }
+
+  return restitution;
+
+}
+
+// ==========================================
 // VECTOR HELPERS
 // ==========================================
 
@@ -224,15 +259,11 @@ function applyContactImpulse(
   // RESTITUTION
   // ========================================
 
-  const e = conservative
-
-    ? 1
-
-    : Math.abs(vn) < 0.5
-
-      ? 0
-
-      : restitution;
+  const e = effectiveRestitution(
+    vn,
+    restitution,
+    conservative
+  );
 
   const J =
     -(1 + e) * vn / denominator;
@@ -730,25 +761,65 @@ export function resolveRectangleRectangle(
   // SOLVE CONTACT IMPULSES
   // ========================================
 
-  for (const contact of contacts) {
+  // Measure relative speed at the contact points.
+
+  const restingContact = contacts.every(contact => {
+
+    const va = contactVelocity(
+      a,
+      contact.x - a.pos.x,
+      contact.y - a.pos.y
+    );
+
+    const vb = contactVelocity(
+      b,
+      contact.x - b.pos.x,
+      contact.y - b.pos.y
+    );
+
+    const vn =
+      (vb.x - va.x) * normal.x +
+      (vb.y - va.y) * normal.y;
+
+    return Math.abs(vn) < CONTACT.RESTING_SPEED;
+
+  });
+
+  // Use a centered contact for nearly stationary,
+  // broad face-to-face contacts.
+  //
+  // Retain individual contact points for impacts.
+
+  let solverContacts = contacts;
+
+  if (
+    !world?.conservativeMode &&
+    restingContact &&
+    contacts.length === 2
+  ) {
+
+    solverContacts = [{
+
+      x: (contacts[0].x + contacts[1].x) / 2,
+
+      y: (contacts[0].y + contacts[1].y) / 2
+
+    }];
+
+  }
+
+  for (const contact of solverContacts) {
 
     applyContactImpulse(
-
       a,
-
       b,
-
       contact,
-
       normal,
-
       e,
-
       0.5,
-
       world
-
     );
+
   }
 
   // ========================================
@@ -758,9 +829,13 @@ export function resolveRectangleRectangle(
   const conservative =
     world?.conservativeMode === true;
 
-  const slop = conservative ? 0.002 : 0.001;
+  const slop = conservative
+    ? CONTACT.CONSERVATIVE_RECT_SLOP
+    : 0.001;
 
-  const percent = conservative ? 0.25 : 0.5;
+  const percent = conservative
+    ? CONTACT.CONSERVATIVE_CORRECTION
+    : 0.5;
 
   const correction =
 
@@ -832,7 +907,9 @@ export function resolveGround(
 
     // Allow a small tolerance in conservative mode.
     // Normal gameplay retains full correction.
-    const slop = conservative ? 0.0005 : 0;
+    const slop = conservative
+      ? CONTACT.CONSERVATIVE_GROUND_SLOP
+      : 0;
 
     body.pos.y += Math.max(
       0,
@@ -841,15 +918,11 @@ export function resolveGround(
 
     if (body.vel.y < 0) {
 
-      const restitution = conservative
-
-        ? 1
-
-        : Math.abs(body.vel.y) < 0.5
-
-          ? 0
-
-          : e;
+      const restitution = effectiveRestitution(
+        body.vel.y,
+        e,
+        conservative
+      );
 
       body.vel.y *= -restitution;
 
@@ -911,7 +984,9 @@ export function resolveGround(
 
   // Avoid correcting extremely small penetrations
   // during conservative resting contact.
-  const slop = conservative ? 0.0005 : 0;
+  const slop = conservative
+    ? CONTACT.CONSERVATIVE_GROUND_SLOP
+    : 0;
 
   body.pos.y += Math.max(
     0,
@@ -932,7 +1007,35 @@ export function resolveGround(
 
   );
 
-  for (const p of contacts) {
+    const restingContact = contacts.every(p => {
+
+      const contactVy =
+        body.vel.y + body.omega * p.rx;
+
+      return Math.abs(contactVy) <
+        CONTACT.RESTING_SPEED;
+
+    });
+
+    let solverContacts = contacts;
+
+    if (
+      !conservative &&
+      restingContact &&
+      contacts.length === 2
+    ) {
+
+      solverContacts = [{
+
+        rx: (contacts[0].rx + contacts[1].rx) / 2,
+
+        ry: (contacts[0].ry + contacts[1].ry) / 2
+
+      }];
+
+    }
+
+    for (const p of solverContacts) {
 
     const contactVy =
 
@@ -942,15 +1045,11 @@ export function resolveGround(
 
     if (contactVy >= 0) continue;
 
-    const restitution = conservative
-
-      ? 1
-
-      : Math.abs(contactVy) < 0.5
-
-        ? 0
-
-        : e;
+    const restitution = effectiveRestitution(
+      contactVy,
+      e,
+      conservative
+    );    
 
     const denominator =
 

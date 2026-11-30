@@ -1,287 +1,1471 @@
+/* ==========================================
+   PHYS 311 | TENNESSEE PHYSICS LABORATORY
+   ========================================== */
+
+:root {
+
+    color-scheme: dark;
+
+    --orange: #ff8200;
+    --orange-light: #ffb466;
+
+    --smokey: #58595b;
+
+    --background: #151517;
+    --panel: #202022;
+    --surface: #29292c;
+    --surface-hover: #363639;
+
+    --border: #414145;
+
+    --text: #f5f5f5;
+    --muted: #b8b8bc;
+
+    --success: #81d69b;
+    --warning: #ffb466;
+
+    --radius: 8px;
+
+}
+
 * {
-  box-sizing: border-box;
+
+    box-sizing: border-box;
+
 }
 
 body {
-  margin: 0;
-  padding: 20px;
-  background: #0f172a;
-  color: #e2e8f0;
-  font: 15px system-ui, sans-serif;
-  line-height: 1.5;
+
+    margin: 0;
+
+    background: var(--background);
+
+    color: var(--text);
+
+    font-family:
+
+        "Segoe UI",
+        Arial,
+        sans-serif;
+
+    font-size: 14px;
+
+    line-height: 1.5;
+
 }
 
-h1 {
-  margin: 0 0 14px;
-  font-size: 23px;
+[hidden] {
+
+    display: none !important;
+
 }
 
-h3 {
-  margin-bottom: 12px;
+button,
+input,
+select {
+
+    font: inherit;
+
 }
 
-/* ==========================================
-   CONTROL PANEL
-   ========================================== */
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-
-.controls label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
+button,
 select,
-button {
-  background: #1e293b;
-  color: white;
-  border: 1px solid #64748b;
-  border-radius: 5px;
-  padding: 7px;
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-button:hover {
-  background: #334155;
-}
-
+input[type="checkbox"],
 input[type="range"] {
-  width: 100px;
-  accent-color: #38bdf8;
+
+    cursor: pointer;
+
 }
 
-input[type="checkbox"] {
-  accent-color: #38bdf8;
-}
+button:disabled,
+input:disabled,
+select:disabled {
 
-/* Keyboard focus visibility */
+    cursor: not-allowed;
+
+    opacity: 0.45;
+
+}
 
 button:focus-visible,
 select:focus-visible,
-input:focus-visible {
-  outline: 3px solid #facc15;
-  outline-offset: 3px;
+input:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+
+    outline: 2px solid var(--orange-light);
+
+    outline-offset: 4px;
+
 }
 
 /* ==========================================
-   SIMULATION LAYOUT
+   APPLICATION CONTAINER
+   ========================================== */
+
+.application {
+
+    max-width: 1600px;
+
+    margin: 0 auto;
+
+    padding: 26px 32px;
+
+}
+
+/* ==========================================
+   HEADER
+   ========================================== */
+
+.app-header {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 18px;
+
+    padding-bottom: 20px;
+
+    border-bottom: 2px solid var(--orange);
+
+}
+
+.brand-mark {
+
+    display: grid;
+
+    place-items: center;
+
+    flex-shrink: 0;
+
+    width: 60px;
+    height: 60px;
+
+    background: var(--orange);
+
+    border-radius: 5px;
+
+    color: white;
+
+    font-family: Georgia, serif;
+
+    font-size: 46px;
+
+    font-weight: 900;
+
+    line-height: 1;
+
+}
+
+.brand-content {
+
+    flex: 1;
+
+    min-width: 0;
+
+}
+
+.eyebrow {
+
+    color: var(--orange-light);
+
+    font-size: 10px;
+
+    font-weight: 700;
+
+    letter-spacing: 1.7px;
+
+}
+
+h1 {
+
+    margin: 2px 0;
+
+    font-size: clamp(24px, 3vw, 36px);
+
+    line-height: 1.2;
+
+    font-weight: 700;
+
+    letter-spacing: -0.8px;
+
+}
+
+.subtitle {
+
+    color: var(--muted);
+
+    margin: 4px 0 0;
+
+    font-size: 13px;
+
+}
+
+.header-links {
+
+    display: flex;
+
+    gap: 18px;
+
+    flex-wrap: wrap;
+
+}
+
+.header-links a {
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+    text-decoration: none;
+
+}
+
+.header-links a:hover {
+
+    color: var(--orange-light);
+
+}
+
+.project-description {
+
+    max-width: 950px;
+
+    color: var(--muted);
+
+    font-size: 13px;
+
+    margin: 16px 0;
+
+}
+
+/* ==========================================
+   LIVE METRICS
+   ========================================== */
+
+.metrics-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 12px;
+
+    margin-bottom: 20px;
+
+}
+
+.metric {
+
+    padding: 16px 20px;
+
+    background: var(--panel);
+
+    border: 1px solid var(--border);
+
+    border-radius: var(--radius);
+
+    border-top: 2px solid var(--orange);
+
+}
+
+.metric-label {
+
+    color: var(--muted);
+
+    display: block;
+
+    font-size: 10px;
+
+    letter-spacing: 1.2px;
+
+    font-weight: 600;
+
+}
+
+.metric-value {
+
+    color: var(--orange);
+
+    margin-top: 5px;
+
+    font-size: clamp(21px, 2.5vw, 30px);
+
+    font-weight: 600;
+
+    font-variant-numeric: tabular-nums;
+
+    white-space: nowrap;
+
+}
+
+.metric-value small {
+
+    color: var(--muted);
+
+    font-size: 14px;
+
+    font-weight: 400;
+
+}
+
+/* ==========================================
+   MAIN DASHBOARD
+   ========================================== */
+
+.dashboard {
+
+    display: grid;
+
+    grid-template-columns:
+
+        minmax(0, 1fr)
+
+        290px;
+
+    gap: 18px;
+
+    align-items: start;
+
+}
+
+.arena-section,
+.control-panel {
+
+    min-width: 0;
+
+}
+
+.panel-header {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 10px;
+
+    margin-bottom: 12px;
+
+}
+
+.panel-header h2 {
+
+    font-size: 16px;
+
+    margin: 0;
+
+    font-weight: 600;
+
+}
+
+.technical-label {
+
+    color: var(--muted);
+
+    font-family: monospace;
+
+    font-size: 11px;
+
+}
+
+/* ==========================================
+   SIMULATION CANVAS
    ========================================== */
 
 .stage {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: flex-start;
-}
 
-canvas {
-  display: block;
-  max-width: 100%;
-  border: 1px solid #475569;
-  border-radius: 6px;
-}
+    width: 100%;
 
-/* Main simulation canvas */
+}
 
 #simulation {
-  width: 100%;
-  max-width: 1000px;
-  height: auto;
-  aspect-ratio: 1000 / 630;
 
-  touch-action: none;
-  cursor: crosshair;
+    display: block;
+
+    width: 100%;
+
+    height: auto;
+
+    aspect-ratio: 1000 / 630;
+
+    background: #202023;
+
+    border: 1px solid var(--border);
+
+    border-radius: var(--radius);
+
+    touch-action: none;
+
+    user-select: none;
+
 }
 
 /* ==========================================
-   CONSERVATION HUD
+   BUTTONS
    ========================================== */
 
-#hud {
-  margin: 0;
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 6px;
-  padding: 14px;
+button {
 
-  line-height: 1.7;
-  font-size: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+    padding: 10px 14px;
 
-  max-width: 100%;
+    color: var(--text);
+
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+
+    border-radius: 5px;
+
+    font-weight: 500;
+
+    transition:
+
+        background 120ms ease,
+
+        border-color 120ms ease;
+
+}
+
+button:hover:not(:disabled) {
+
+    background: var(--surface-hover);
+
+    border-color: var(--smokey);
+
+}
+
+.button-primary {
+
+    color: #171719;
+
+    background: var(--orange);
+
+    border-color: var(--orange);
+
+    font-weight: 700;
+
+}
+
+.button-primary:hover:not(:disabled) {
+
+    background: var(--orange-light);
+
+    border-color: var(--orange-light);
+
+}
+
+.simulation-toolbar {
+
+    display: grid;
+
+    grid-template-columns:
+
+        repeat(3, 1fr)
+
+        1.6fr;
+
+    gap: 8px;
+
+    margin-top: 12px;
+
+}
+
+.simulation-status {
+
+    padding: 12px 14px;
+
+    margin: 12px 0 0;
+
+    background: var(--panel);
+
+    border-left: 3px solid var(--orange);
+
+    border-radius: 4px;
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+}
+
+#performance-warning {
+
+    padding: 12px;
+
+    background: #382b20;
+
+    border: 1px solid #79552c;
+
+    border-radius: 5px;
+
+    color: var(--warning);
+
 }
 
 /* ==========================================
-   ENERGY GRAPH
+   EXPERIMENT CONTROL PANEL
    ========================================== */
 
-#energy-panel {
-  margin-top: 20px;
-  max-width: 1000px;
+.control-panel {
+
+    background: var(--panel);
+
+    border: 1px solid var(--border);
+
+    border-radius: var(--radius);
+
+    padding: 18px;
+
+}
+
+.control-panel .panel-header {
+
+    padding-bottom: 14px;
+
+    border-bottom: 1px solid var(--border);
+
+    margin-bottom: 16px;
+
+}
+
+.controls {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 17px;
+
+}
+
+.control-group {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+
+}
+
+.control-group label {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    gap: 8px;
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+}
+
+.control-group label span {
+
+    color: var(--orange-light);
+
+    font-variant-numeric: tabular-nums;
+
+    font-family: monospace;
+
+    font-size: 12px;
+
+}
+
+select {
+
+    width: 100%;
+
+    min-width: 0;
+
+    color: var(--text);
+
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+
+    border-radius: 5px;
+
+    padding: 10px;
+
+}
+
+input[type="range"] {
+
+    width: 100%;
+
+    margin: 2px 0;
+
+    accent-color: var(--orange);
+
+}
+
+input[type="checkbox"] {
+
+    width: 16px;
+
+    height: 16px;
+
+    flex-shrink: 0;
+
+    accent-color: var(--orange);
+
+}
+
+.section-divider {
+
+    height: 1px;
+
+    background: var(--border);
+
+}
+
+h3 {
+
+    margin: 0;
+
+    font-size: 13px;
+
+    font-weight: 600;
+
+}
+
+.toggle-row {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 9px;
+
+    font-size: 12px;
+
+}
+
+.control-note {
+
+    margin: 0;
+
+    font-size: 11px;
+
+    color: var(--muted);
+
+    line-height: 1.6;
+
+}
+
+/* ==========================================
+   EXPANDABLE ANALYSIS PANELS
+   ========================================== */
+
+.analysis-panels {
+
+    display: grid;
+
+    gap: 10px;
+
+    margin-top: 22px;
+
+}
+
+.analysis-panel {
+
+    border: 1px solid var(--border);
+
+    border-radius: var(--radius);
+
+    background: var(--panel);
+
+    overflow: hidden;
+
+}
+
+.analysis-panel summary {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 14px;
+
+    padding: 16px 20px;
+
+    cursor: pointer;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    list-style: none;
+
+}
+
+.analysis-panel summary::-webkit-details-marker {
+
+    display: none;
+
+}
+
+.analysis-panel summary::after {
+
+    content: "+";
+
+    color: var(--orange-light);
+
+    font-size: 20px;
+
+    font-weight: 400;
+
+    margin-left: auto;
+
+}
+
+.analysis-panel[open] summary::after {
+
+    content: "−";
+
+}
+
+.analysis-panel summary:hover {
+
+    background: var(--surface);
+
+}
+
+.analysis-panel[open] summary {
+
+    border-bottom: 1px solid var(--border);
+
+}
+
+.summary-description {
+
+    font-size: 12px;
+
+    color: var(--muted);
+
+    font-weight: 400;
+
+}
+
+.analysis-content {
+
+    padding: 20px;
+
+}
+
+.analysis-content p {
+
+    color: var(--muted);
+
 }
 
 #energy-chart {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1000 / 180;
 
-  border: 1px solid #64748b;
-  border-radius: 6px;
+    display: block;
+
+    width: 100%;
+
+    height: auto;
+
+    border: 1px solid var(--border);
+
+    border-radius: 5px;
+
 }
 
-#energy-panel[hidden] {
-  display: none;
-}
+#energy-panel {
 
-/* ==========================================
-   STATUS AND TEXT
-   ========================================== */
+    margin-bottom: 12px;
 
-.note,
-#status {
-  color: #cbd5e1;
 }
 
 /* ==========================================
-   MOBILE RESPONSIVENESS
+   DIAGNOSTICS
    ========================================== */
 
-@media (max-width: 700px) {
-  body {
-    padding: 12px;
-    font-size: 14px;
-  }
+.diagnostics-toolbar {
 
-  h1 {
-    font-size: 20px;
-  }
+    display: flex;
 
-  .controls {
-    gap: 12px;
-  }
+    justify-content: space-between;
 
-  .controls label {
+    align-items: center;
+
     flex-wrap: wrap;
-  }
 
-  input[type="range"] {
-    width: 130px;
-  }
+    gap: 12px;
 
-  button,
-  select {
-    min-height: 40px;
-  }
+    margin-bottom: 16px;
 
-  .stage {
-    flex-direction: column;
-  }
+}
 
-  #simulation {
-    width: 100%;
-  }
+#hud {
 
-  #hud {
-    width: 100%;
-    font-size: 11px;
-  }
+    margin: 0;
 
-  #energy-panel {
-    width: 100%;
-  }
+    padding: 18px;
+
+    background: #18181a;
+
+    border: 1px solid var(--border);
+
+    border-radius: 5px;
+
+    color: var(--text);
+
+    font-size: 12px;
+
+    font-family: Consolas, monospace;
+
+    line-height: 1.7;
+
+    white-space: pre-wrap;
+
+    overflow-wrap: anywhere;
+
+}
+
+.visualization-grid {
+
+    display: grid;
+
+    grid-template-columns:
+
+        repeat(auto-fit, minmax(180px, 1fr));
+
+    gap: 16px;
+
 }
 
 /* ==========================================
-   REDUCED MOTION
+   KEYBOARD CONTROLS
    ========================================== */
+
+.keyboard-grid {
+
+    display: grid;
+
+    grid-template-columns:
+
+        repeat(auto-fit, minmax(200px, 1fr));
+
+    gap: 12px;
+
+    margin-top: 20px;
+
+}
+
+.keyboard-grid > div {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 7px;
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+}
+
+kbd {
+
+    padding: 4px 7px;
+
+    background: var(--surface);
+
+    border: 1px solid var(--border);
+
+    border-radius: 4px;
+
+    color: var(--text);
+
+    font-size: 11px;
+
+}
+
+/* ==========================================
+   FOOTER
+   ========================================== */
+
+.app-footer {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 12px;
+
+    color: var(--muted);
+
+    font-size: 11px;
+
+    padding: 20px 0 6px;
+
+    margin-top: 20px;
+
+    border-top: 1px solid var(--border);
+
+}
+
+/* ==========================================
+   RESPONSIVE LAYOUT
+   ========================================== */
+
+@media (max-width: 1000px) {
+
+    .application {
+
+        padding: 20px;
+
+    }
+
+    .dashboard {
+
+        grid-template-columns:
+
+            minmax(0, 1fr)
+
+            250px;
+
+        gap: 12px;
+
+    }
+
+    .control-panel {
+
+        padding: 14px;
+
+    }
+
+    .header-links {
+
+        flex-direction: column;
+
+        gap: 5px;
+
+    }
+
+}
+
+@media (max-width: 760px) {
+
+    .application {
+
+        padding: 14px;
+
+    }
+
+    .dashboard {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .metrics-grid {
+
+        grid-template-columns: repeat(2, 1fr);
+
+        gap: 8px;
+
+    }
+
+    .metric {
+
+        padding: 12px;
+
+    }
+
+    .app-header {
+
+        flex-wrap: wrap;
+
+        gap: 12px;
+
+    }
+
+    .brand-mark {
+
+        width: 48px;
+
+        height: 48px;
+
+        font-size: 36px;
+
+    }
+
+    .header-links {
+
+        flex-direction: row;
+
+        width: 100%;
+
+        padding-left: 60px;
+
+        gap: 15px;
+
+    }
+
+    .controls {
+
+        display: grid;
+
+        grid-template-columns:
+
+            repeat(2, minmax(0, 1fr));
+
+        gap: 18px;
+
+    }
+
+    .controls .section-divider,
+    .controls h3,
+    .controls .control-note {
+
+        grid-column: 1 / -1;
+
+    }
+
+    .summary-description {
+
+        display: none;
+
+    }
+
+    .simulation-toolbar {
+
+        grid-template-columns: repeat(2, 1fr);
+
+    }
+
+    button {
+
+        min-height: 44px;
+
+    }
+
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
 
+    * {
+
+        transition: none !important;
+
+    }
+
+}
 
 /* ==========================================
-   WEEK 12: INTERFACE IMPROVEMENTS
+   INTERACTIVE STRUCTURE BUILDER
    ========================================== */
 
-/* Make inactive scene controls clearly distinguishable */
-.controls input:disabled,
-.controls select:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.builder-panel {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 16px;
+
 }
 
-.controls label:has(input:disabled) {
-  opacity: 0.5;
+.builder-mode-label {
+
+    padding: 9px;
+
+    border: 1px solid #79552c;
+
+    border-radius: 4px;
+
+    background: #382b20;
+
+    color: var(--orange-light);
+
+    font-size: 10px;
+
+    font-weight: 700;
+
+    letter-spacing: 0.8px;
+
+    text-align: center;
+
 }
 
-/* Improve checkbox readability */
-.controls input[type="checkbox"] {
-  width: 17px;
-  height: 17px;
-  cursor: pointer;
+.object-library {
+
+    display: grid;
+
+    grid-template-columns: repeat(2, 1fr);
+
+    gap: 8px;
+
 }
 
-.controls label {
-  transition: opacity 0.15s ease;
+.object-library button {
+
+    min-height: 85px;
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 8px;
+
+    font-size: 11px;
+
 }
 
-/* Make diagnostic settings easier to identify */
-label[for="conservative"],
-label[for="debug"] {
-  background: #1e293b;
-  border: 1px solid #475569;
-  border-radius: 6px;
-  padding: 8px 12px;
+.object-symbol {
+
+    display: block;
+
+    background: linear-gradient(
+        135deg,
+        #77787a,
+        #353638
+    );
+
+    border: 1px solid #aaa;
+
+    border-top: 3px solid var(--orange);
+
 }
 
-label[for="conservative"]:has(input:checked),
-label[for="debug"]:has(input:checked) {
-  border-color: #38bdf8;
-  background: #164e63;
+.object-symbol.column {
+
+    width: 15px;
+
+    height: 34px;
+
 }
 
-/* CPU throttling and performance warnings */
-#performance-warning {
-  margin: 12px 0;
-  padding: 12px 14px;
-  border: 1px solid #f59e0b;
-  border-radius: 6px;
-  background: #451a03;
-  color: #fcd34d;
-  font-size: 13px;
+.object-symbol.beam {
+
+    width: 40px;
+
+    height: 12px;
+
 }
 
-#performance-warning[hidden] {
-  display: none;
+.object-symbol.block {
+
+    width: 28px;
+
+    height: 28px;
+
 }
 
-/* Improve small-screen control spacing */
-@media (max-width: 700px) {
-  .controls {
-    gap: 10px;
-  }
+.object-symbol.sphere {
 
-  label[for="conservative"],
-  label[for="debug"] {
+    width: 28px;
+
+    height: 28px;
+
+    border-radius: 50%;
+
+    border: 1px solid #bbb;
+
+}
+
+.object-symbol.target {
+
+    width: 28px;
+
+    height: 28px;
+
+    border-radius: 50%;
+
+    border: 2px solid #eee;
+
+    background: radial-gradient(
+        circle,
+        #fff 0% 12%,
+        #58595b 13% 34%,
+        #ff8200 35% 62%,
+        #353638 63% 100%
+    );
+
+}
+
+/* Object properties */
+
+#object-inspector {
+
+    background: #18181a;
+
+    border: 1px solid var(--border);
+
+    padding: 12px;
+
+    border-radius: 5px;
+
+}
+
+.selected-object-name {
+
+    color: var(--orange-light);
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    margin-bottom: 12px;
+
+}
+
+.inspector-field {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 8px;
+
+    margin-bottom: 9px;
+
+    font-size: 11px;
+
+    color: var(--muted);
+
+}
+
+.inspector-field input {
+
+    width: 85px;
+
+    min-width: 0;
+
+    padding: 6px;
+
+    background: var(--surface);
+
+    color: var(--text);
+
+    border: 1px solid var(--border);
+
+    border-radius: 4px;
+
+    font-family: monospace;
+
+}
+
+.inertia-readout {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 4px;
+
+    margin-top: 12px;
+
+    padding-top: 10px;
+
+    border-top: 1px solid var(--border);
+
+}
+
+.inertia-readout span {
+
+    font-size: 11px;
+
+    color: var(--muted);
+
+}
+
+.inertia-readout strong {
+
+    font-family: monospace;
+
+    font-size: 15px;
+
+    color: var(--orange-light);
+
+}
+
+.builder-actions {
+
+    display: grid;
+
+    grid-template-columns: 1fr 1fr;
+
+    gap: 8px;
+
+}
+
+#delete-object:hover:not(:disabled) {
+
+    background: #572c2c;
+
+    border-color: #b75b5b;
+
+}
+
+/* Configuration validation */
+
+#builder-validation {
+
+    margin: 0;
+
+    padding: 9px;
+
+    border-radius: 4px;
+
+    font-size: 11px;
+
+    line-height: 1.5;
+
+}
+
+#builder-validation[data-valid="true"] {
+
+    background: #243b2d;
+
+    color: #a7e8bc;
+
+}
+
+#builder-validation[data-valid="false"] {
+
+    background: #482727;
+
+    color: #ffc0c0;
+
+}
+
+#run-experiment {
+
     width: 100%;
-  }
+
+    min-height: 44px;
+
+}
+
+#simulation.building {
+
+    cursor: crosshair;
+
+}
+
+/* PROJECTILE INSTRUMENTATION */
+
+#launch-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#launch-controls input[type="number"] {
+    width: 100%;
+    padding: 9px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-family: monospace;
+}
+
+.launch-readouts {
+    display: grid;
+    gap: 10px;
+    background: #18181a;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+}
+
+.launch-readouts > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.launch-readouts span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.launch-readouts strong {
+    color: var(--orange-light);
+    font-size: 15px;
+    font-family: monospace;
+}
+
+#precise-launch {
+    width: 100%;
+    min-height: 40px;
+}
+
+#launch-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+#launch-controls > .section-divider,
+#launch-controls > h3,
+#launch-controls > .launch-readouts,
+#launch-controls > button {
+    grid-column: 1 / -1;
+}
+
+#launch-controls .control-group:first-of-type {
+    grid-column: 1 / -1;
+}
+
+.launch-readouts {
+    grid-template-columns: 1fr 1fr;
+}
+
+.launch-readouts strong {
+    font-size: 13px;
+}
+
+#launch-controls > .control-group:has(#projectile-mass) {
+    grid-column: 1 / -1;
+}
+
+/* ENERGY ANALYSIS */
+
+.energy-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 12px;
+    margin-bottom: 8px;
+    background: #18181a;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+}
+
+.energy-legend label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+#energy-chart {
+    aspect-ratio: 1000 / 300;
+    width: 100%;
+    height: auto;
 }

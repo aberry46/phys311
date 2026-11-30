@@ -7,6 +7,23 @@
 export class HUD {
   constructor(element) {
     this.element = element;
+    // Dashboard instrumentation elements
+
+    this.metrics = {
+
+        time:
+            document.getElementById('metric-time'),
+
+        targets:
+            document.getElementById('metric-targets'),
+
+        bodies:
+            document.getElementById('metric-bodies'),
+
+        energy:
+            document.getElementById('metric-energy')
+
+    };
     this.initialEnergy = null;
     this.energyTolerance = 1.0;
 
@@ -75,7 +92,42 @@ export class HUD {
       Math.abs(drift) > this.energyTolerance;
 
     const targets = world.targetStatus();
+    // ========================================
+    // DASHBOARD INSTRUMENTATION
+    // ========================================
 
+    if (this.metrics.time) {
+
+        this.metrics.time.textContent =
+            `${data.time.toFixed(2)} s`;
+
+    }
+
+    if (this.metrics.targets) {
+
+        this.metrics.targets.textContent =
+
+            targets.total > 0
+
+                ? `${targets.hit} / ${targets.total}`
+
+                : 'N/A';
+
+    }
+
+    if (this.metrics.bodies) {
+
+        this.metrics.bodies.textContent =
+            data.bodyCount;
+
+    }
+
+    if (this.metrics.energy) {
+
+        this.metrics.energy.textContent =
+            `${E.toFixed(2)} J`;
+
+    }
     const droppedTime =
       performanceData.droppedTime ?? 0;
 

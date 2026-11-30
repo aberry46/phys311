@@ -15,6 +15,14 @@ import { HUD } from './render/hud.js';
 import { setupPointerInput } from './input.js';
 import { setupInteractions } from './interaction.js';
 import { EnergyChart } from './render/energy-chart.js';
+import {
+    createDefaultStructure,
+    createPreset,
+    cloneStructure,
+    instantiateStructure
+} from './structure.js';
+import { StructureBuilder } from './builder.js';
+import { ImpactEffects } from './render/effects.js';
 
 // ==========================================
 // PHYS 311 - SLINGSHOT DESTRUCTION
@@ -48,6 +56,7 @@ const colors = [
 
 const canvas = document.querySelector('#simulation');
 const renderer = new Renderer(canvas);
+const impactEffects = new ImpactEffects();
 const hud = new HUD(document.querySelector('#hud'));
 
 const pointer = setupPointerInput(canvas, {
@@ -114,6 +123,18 @@ const energyChart = new EnergyChart(
 
 let world;
 let paused = false;
+
+// ==========================================
+// EDITABLE EXPERIMENT CONFIGURATION
+// ==========================================
+
+let structureConfiguration =
+    createDefaultStructure();
+
+let buildMode = false;
+
+let selectedObjectId = null;
+
 let accumulator = 0;
 let previousFrame = null;
 
@@ -149,7 +170,7 @@ function resetPerformance() {
 function showPerformanceWarning() {
   if (!performanceWarning) return;
 
-  if (performanceData.droppedTime <= 0) {
+  if (performanceData.droppedTime < 0.5) {
     performanceWarning.hidden = true;
     return;
   }
@@ -170,7 +191,7 @@ function showPerformanceWarning() {
 
 function updateSceneControls() {
   const scene = sceneSelect.value;
-
+  updateDashboardControls();
   const controls = {
     count: scene === 'billiards',
     gravity: scene === 'orbits',
@@ -207,14 +228,26 @@ function updateSceneControls() {
 // ==========================================
 
 function updateVisualSettings() {
-  renderer.showTrails = showTrails.checked;
-  renderer.showVelocity = showVelocity.checked;
+    renderer.showTrails = showTrails.checked;
+    renderer.showVelocity = showVelocity.checked;
 
-  energyPanel.hidden = !showEnergy.checked;
+    renderer.showGrid =
+        document.getElementById('show-grid').checked;
 
-  if (showEnergy.checked) {
-    energyChart.draw();
-  }
+    renderer.showMass =
+        document.getElementById('show-mass').checked;
+
+    renderer.showCOM =
+        document.getElementById('show-com').checked;
+
+    renderer.showAngularVelocity =
+        document.getElementById('show-angular').checked;
+
+    energyPanel.hidden = !showEnergy.checked;
+
+    if (showEnergy.checked) {
+        energyChart.draw();
+    }
 }
 
 showTrails.addEventListener(
@@ -231,6 +264,22 @@ showEnergy.addEventListener(
   'change',
   updateVisualSettings
 );
+
+for (const id of [
+    'show-grid',
+    'show-mass',
+    'show-com',
+    'show-angular'
+]) {
+    document.getElementById(id)
+        .addEventListener('change', updateVisualSettings);
+}
+
+showEnergy.addEventListener('change', () => {
+    if (showEnergy.checked) {
+        resizeCanvas();
+    }
+});
 
 updateVisualSettings();
 
@@ -298,51 +347,56 @@ function addTarget(
 // ==========================================
 
 function makeSlingshot() {
-  const w = new World({
-    integrator: integrator(),
-    restitution: parseFloat(restitutionInput.value),
-    pairCollisions: true,
-    contactIterations: CONTACT_ITERATIONS
-  });
 
-  w.viewBounds = {
-    xMin: -10,
-    xMax: 10,
-    yMin: -6,
-    yMax: 6
-  };
+    const w = new World({
 
-  w.groundY = GROUND_Y;
+        integrator: integrator(),
 
-  w.addForce(new Gravity(G));
+        restitution:
+            parseFloat(restitutionInput.value),
 
-  w.launcher = {
-    x: -7,
-    y: GROUND_Y + 0.6
-  };
+        pairCollisions: true,
 
-  // Supporting columns
-  addBlock(
-    w, 3.0, GROUND_Y + 1,
-    0.8, 2.0, 3, '#c68c53'
-  );
+        contactIterations:
+            CONTACT_ITERATIONS
 
-  addBlock(
-    w, 5.0, GROUND_Y + 1,
-    0.8, 2.0, 3, '#c68c53'
-  );
+    });
 
-  // Horizontal beam
-  addBlock(
-    w, 4.0, GROUND_Y + 2.25,
-    3.2, 0.5, 3, '#d7a36c'
-  );
+    w.viewBounds = {
 
-  // Targets
-  addTarget(w, 4.0, GROUND_Y + 0.35);
-  addTarget(w, 7.0, GROUND_Y + 0.35);
+        xMin: -10,
+        xMax: 10,
 
-  return w;
+        yMin: -6,
+        yMax: 6
+
+    };
+
+    w.groundY = GROUND_Y;
+
+    w.addForce(new Gravity(G));
+
+    w.launcher = {
+
+        x: -7,
+
+        y: GROUND_Y + 0.6
+
+    };
+
+    // Construct fresh physical bodies from
+    // the editable experimental configuration.
+
+    instantiateStructure(
+
+        w,
+
+        structureConfiguration
+
+    );
+
+    return w;
+
 }
 
 // ==========================================
@@ -592,7 +646,9 @@ const interactions = setupInteractions(
   canvas,
   renderer,
   () => world,
-  () => sceneSelect.value,
+  () => buildMode
+    ? 'builder'
+    : sceneSelect.value,
 
   () => {
     // The interaction module adds a projectile
@@ -620,6 +676,155 @@ const interactions = setupInteractions(
 
     resetMeasurements();
   }
+);
+
+// ==========================================
+// STRUCTURE BUILDER INTEGRATION
+// ==========================================
+
+const buildButton =
+    document.querySelector('#build');
+
+const stepButton =
+    document.querySelector('#step');
+
+const resetButton =
+    document.querySelector('#reset');
+
+const builder = new StructureBuilder({
+
+    canvas,
+
+    renderer,
+
+    onPreview: objects => {
+
+        // Preview the configuration without
+        // advancing the physical simulation.
+
+        const previousConfiguration =
+            structureConfiguration;
+
+        structureConfiguration = objects;
+
+        try {
+
+            world = makeSlingshot();
+
+            world.setConservativeMode(
+                conservativeInput.checked
+            );
+
+        } finally {
+
+            structureConfiguration =
+                previousConfiguration;
+
+        }
+
+        hud.reset(world);
+
+    },
+
+    onRun: configuration => {
+
+        structureConfiguration =
+            cloneStructure(configuration);
+
+        buildMode = false;
+
+        updateBuilderControls();
+
+        reset();
+
+    }
+
+});
+
+function updateBuilderControls() {
+
+    buildButton.disabled =
+
+        sceneSelect.value !== 'slingshot';
+
+    buildButton.textContent = buildMode
+
+        ? 'Run Experiment'
+
+        : 'Build Structure';
+
+    buildButton.title = buildMode
+
+        ? 'Initialize the custom experiment'
+
+        : 'Edit the initial structure';
+
+    pauseButton.disabled = buildMode;
+
+    stepButton.disabled = buildMode;
+
+    resetButton.disabled = buildMode;
+
+    canvas.classList.toggle(
+        'building',
+        buildMode
+    );
+
+}
+
+function enterBuildMode() {
+
+    if (
+        sceneSelect.value !== 'slingshot'
+    ) return;
+
+    interactions.resetInteraction();
+    
+    impactEffects.reset();
+
+    buildMode = true;
+
+    paused = true;
+
+    accumulator = 0;
+
+    shotsFired = 0;
+
+    previousTargetsHit = 0;
+
+    energyChart.reset();
+
+    builder.enter(
+        structureConfiguration
+    );
+
+    updateBuilderControls();
+
+    status.textContent =
+
+        'BUILD MODE | Select and drag objects. ' +
+        'Arrow keys move; Q/E rotate; Delete removes.';
+
+}
+
+buildButton.addEventListener(
+
+    'click',
+
+    () => {
+
+        if (buildMode) {
+
+            builder.run();
+
+        } else {
+
+            enterBuildMode();
+
+        }
+
+    }
+
 );
 
 // ==========================================
@@ -698,6 +903,7 @@ function updateSlingshot() {
 // ==========================================
 
 function recordPhysicsData() {
+  impactEffects.update(world);
   physicsStepCount++;
 
   if (physicsStepCount % 4 === 0) {
@@ -761,6 +967,9 @@ function recordPhysicsData() {
 // ==========================================
 
 function reset() {
+  if (buildMode) return;
+
+  impactEffects.reset();
   const scene = sceneSelect.value;
 
   if (scene === 'slingshot') {
@@ -795,6 +1004,7 @@ function reset() {
   hud.setDebug(debugInput.checked);
 
   updateSceneControls();
+  updateBuilderControls();
   resetMeasurements();
 
   paused = false;
@@ -846,6 +1056,7 @@ function reset() {
 // ==========================================
 
 function togglePause() {
+  if (buildMode) return;
   paused = !paused;
 
   if (paused) {
@@ -857,6 +1068,7 @@ function togglePause() {
 }
 
 function singleStep() {
+  if (buildMode) return;
   if (!paused) return;
 
   world.jitterGuard = guardInput.checked;
@@ -930,7 +1142,8 @@ function frame(timestamp) {
 
   let steps = 0;
 
-  if (!paused) {
+  if (!paused && !buildMode) {
+
     accumulator += frameSeconds * speed;
 
     while (
@@ -974,9 +1187,24 @@ function frame(timestamp) {
   const renderStart = performance.now();
 
   renderer.draw(world);
-  interactions.drawOverlay();
 
-  if (pointer.active && renderer.camera) {
+  if (!buildMode) {
+    if (document.getElementById('show-effects').checked) {
+        impactEffects.draw(
+            canvas.getContext('2d'),
+            renderer.camera,
+            world.time
+        );
+    }
+
+    interactions.drawOverlay();
+  }
+
+  if (
+    !buildMode &&
+    pointer.active &&
+    renderer.camera
+  ) {
     const ctx = canvas.getContext('2d');
 
     const px =
@@ -1021,6 +1249,15 @@ function frame(timestamp) {
     renderMs,
     performanceData
   );
+  
+  const isSlingshot =
+    sceneSelect.value === 'slingshot';
+
+  document.getElementById('metric-body-label').textContent =
+      isSlingshot ? 'SHOTS FIRED' : 'ACTIVE BODIES';
+
+  document.getElementById('metric-bodies').textContent =
+      isSlingshot ? shotsFired : world.bodies.length;
 
   showPerformanceWarning();
 
@@ -1202,7 +1439,7 @@ document.querySelector('#report')
 
 window.addEventListener('keydown', event => {
   const tag = event.target?.tagName;
-
+  if (buildMode) return;
   if (
     tag === 'INPUT' ||
     tag === 'SELECT' ||
@@ -1251,43 +1488,95 @@ window.addEventListener('keydown', event => {
 // ==========================================
 
 function resizeCanvas() {
-  const dpr = Math.min(
-    window.devicePixelRatio || 1,
-    3
-  );
+    const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        3
+    );
 
-  canvas.width = Math.max(
-    1,
-    Math.round(canvas.clientWidth * dpr)
-  );
+    canvas.width = Math.max(
+        1,
+        Math.round(canvas.clientWidth * dpr)
+    );
 
-  canvas.height = Math.max(
-    1,
-    Math.round(canvas.clientHeight * dpr)
-  );
+    canvas.height = Math.max(
+        1,
+        Math.round(canvas.clientHeight * dpr)
+    );
 
-  const graphCanvas = energyChart.canvas;
+    const graphCanvas = energyChart.canvas;
 
-  graphCanvas.width = Math.max(
-    1,
-    Math.round(graphCanvas.clientWidth * dpr)
-  );
+    if (
+        graphCanvas.clientWidth > 0 &&
+        graphCanvas.clientHeight > 0
+    ) {
+        graphCanvas.width =
+            Math.round(graphCanvas.clientWidth * dpr);
 
-  graphCanvas.height = Math.max(
-    1,
-    Math.round(graphCanvas.clientHeight * dpr)
-  );
+        graphCanvas.height =
+            Math.round(graphCanvas.clientHeight * dpr);
+    }
 
-  if (world) {
-    renderer.draw(world);
-    energyChart.draw();
-  }
+    if (world) {
+        renderer.draw(world);
+        energyChart.draw();
+    }
 }
 
 window.addEventListener(
   'resize',
   resizeCanvas
 );
+
+document.querySelectorAll('.analysis-panel')
+    .forEach(panel => {
+        panel.addEventListener('toggle', () => {
+            if (panel.open) {
+                resizeCanvas();
+            }
+        });
+    });
+
+// ==========================================
+// CONTEXTUAL DASHBOARD CONTROLS
+// ==========================================
+
+function updateDashboardControls() {
+
+    const scene = sceneSelect.value;
+    document.querySelector('label[for="guard"]').hidden =
+      scene !== 'jitter';
+    document.getElementById('launch-controls').hidden =
+      scene !== 'slingshot';
+
+    function setVisible(input, visible) {
+
+        const group =
+            input.closest('.control-group');
+
+        if (group) {
+
+            group.hidden = !visible;
+
+        }
+
+    }
+
+    setVisible(
+        countInput,
+        scene === 'billiards'
+    );
+
+    setVisible(
+        gravityInput,
+        scene === 'orbits'
+    );
+
+    setVisible(
+        stiffnessInput,
+        scene === 'springs'
+    );
+
+}
 
 // ==========================================
 // START SIMULATION

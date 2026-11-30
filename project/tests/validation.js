@@ -4,10 +4,10 @@
 // Numerical Physics Validation
 //
 
-import { Body } from './engine/body.js';
-import { World } from './engine/world.js';
-import { Gravity } from './engine/forces.js';
-import { VelocityVerlet } from './engine/integrators.js';
+import { Body } from '../engine/body.js';
+import { World } from '../engine/world.js';
+import { Gravity } from '../engine/forces.js';
+import { VelocityVerlet } from '../engine/integrators.js';
 
 // ==========================================
 // CONFIGURATION

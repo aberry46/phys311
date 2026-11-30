@@ -1,167 +1,773 @@
-
 <!doctype html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PHYS 311 | Slingshot Destruction</title>
-  <link rel="stylesheet" href="./style.css">
+
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>PHYS 311 | Slingshot Destruction</title>
+
+    <link rel="stylesheet" href="./style.css">
+
 </head>
 
 <body>
 
-  <h1>Slingshot Destruction</h1>
+<div class="application">
 
-  <p>
-    PHYS 311 Final Project | Interactive Rigid-Body Physics
-  </p>
+    <!-- APPLICATION HEADER -->
 
-  <p>
-    Launch projectiles into wooden block structures
-    to destroy targets. Explore projectile motion,
-    rotational dynamics, collision impulses,
-    and momentum transfer in an interactive
-    two-dimensional physics simulation.
-  </p>
+    <header class="app-header">
 
-  <div class="controls">
+        <div class="brand-content">
 
-    <label for="scene">Scene</label>
-    <select id="scene">
-      <option value="slingshot" selected>Slingshot Destruction</option>
-      <option value="billiards">Billiards</option>
-      <option value="jitter">Jitter Guard Test</option>
-      <option value="orbits">N-Body Gravity</option>
-      <option value="springs">Spring Network</option>
-    </select>
+            <div class="eyebrow">
+                UNIVERSITY OF TENNESSEE | PHYS 311
+            </div>
 
-    <label for="integrator">Integrator</label>
-    <select id="integrator">
-      <option value="verlet" selected>Velocity Verlet</option>
-      <option value="cromer">Euler-Cromer</option>
-      <option value="euler">Euler</option>
-    </select>
+            <h1>Slingshot Destruction</h1>
 
-    <label for="restitution">
-      Restitution:
-      <span id="restitution-label">0.35</span>
-    </label>
-    <input id="restitution" type="range"
-           min="0" max="1" step="0.05" value="0.35">
+            <p class="subtitle">
+                Interactive Rigid-Body Dynamics Laboratory
+            </p>
 
-    <label for="count">
-      Ball Count:
-      <span id="count-label">20</span>
-    </label>
-    <input id="count" type="range"
-           min="20" max="200" step="10" value="20">
+        </div>
 
-    <label for="gravity">
-      Gravity Strength (G):
-      <span id="gravity-label">1.00</span>
-    </label>
-    <input id="gravity" type="range"
-           min="0.1" max="2" step="0.1" value="1">
+        <div class="header-links">
 
-    <label for="stiffness">
-      Spring Stiffness:
-      <span id="stiffness-label">8 N/m</span>
-    </label>
-    <input id="stiffness" type="range"
-           min="1" max="40" step="1" value="8">
+            <a href="https://github.com/aberry46/phys311/tree/main/project"
+               target="_blank"
+               rel="noopener">
+                Repository
+            </a>
 
-    <label for="speed">
-      Simulation Speed:
-      <span id="speed-label">1.00×</span>
-    </label>
-    <input id="speed" type="range"
-           min="0.25" max="2" step="0.25" value="1">
+            <a href="https://github.com/aberry46/phys311/blob/main/project/README.md"
+               target="_blank"
+               rel="noopener">
+                Documentation
+            </a>
 
-    <label for="guard">
-      <input id="guard" type="checkbox" checked>
-      Jitter Guard
-    </label>
+        </div>
 
-    <label for="conservative">
-      <input id="conservative" type="checkbox">
-      Conservative Test Mode
-    </label>
+    </header>
 
-    <label for="debug">
-      <input id="debug" type="checkbox">
-      Detailed Debug HUD
-    </label>
+    <p class="project-description">
 
-    <button id="pause" type="button">Pause</button>
-    <button id="step" type="button">Step</button>
-    <button id="reset" type="button">Reset</button>
-    <button id="report" type="button">Log Measurements</button>
+        Launch projectiles into engineered structures
+        and explore momentum transfer, rotational
+        dynamics, collision impulses, and energy
+        conservation.
 
-    <label for="show-trails">
-      <input id="show-trails" type="checkbox" checked>
-      Motion Trails
-    </label>
+    </p>
 
-    <label for="show-velocity">
-      <input id="show-velocity" type="checkbox">
-      Velocity Vectors
-    </label>
+    <!-- LIVE INSTRUMENTATION -->
 
-    <label for="show-energy">
-      <input id="show-energy" type="checkbox" checked>
-      Energy Graph
-    </label>
+    <section class="metrics-grid"
+             aria-label="Live simulation measurements">
 
-  </div>
+        <div class="metric">
 
-  <p id="performance-warning"
-     role="status"
-     aria-live="polite"
-     hidden></p>
+            <span class="metric-label">
+                SIMULATION TIME
+            </span>
 
-  <h3>How to Play</h3>
+            <div class="metric-value"
+                 id="metric-time">
 
-  <p>
-    Click or touch near the slingshot launcher.
-    Drag backward to adjust launch speed and direction,
-    then release to fire. Use projectile impacts to
-    topple wooden blocks and destroy targets.
-    Reset the scene to attempt another shot.
-  </p>
+                0.00 <small>s</small>
 
-  <p>
-    <strong>Keyboard Shortcuts:</strong>
-    Space = Pause/Resume |
-    . = Single Step |
-    R = Reset |
-    + / - = Speed
-  </p>
+            </div>
 
-  <p>
-    <strong>Slingshot Controls:</strong>
-    W/S = Aim Angle |
-    A/D = Launch Power |
-    Enter = Launch |
-    Esc = Cancel Aim
-  </p>
+        </div>
 
-  <div class="stage">
-    <canvas id="simulation" width="1000" height="630">
-      Interactive rigid-body physics simulation.
-    </canvas>
-    <pre id="hud"></pre>
-  </div>
+        <div class="metric">
 
-  <div id="energy-panel">
-    <h3>System Energy Over Time</h3>
-    <canvas id="energy-chart" width="1000" height="180">
-      Live graph displaying total mechanical energy.
-    </canvas>
-  </div>
+            <span class="metric-label">
+                TARGETS HIT
+            </span>
 
-  <p id="status">Starting simulation...</p>
+            <div class="metric-value"
+                 id="metric-targets">
 
-  <script type="module" src="./main.js"></script>
+                0 / 2
+
+            </div>
+
+        </div>
+
+        <div class="metric">
+
+            <span class="metric-label" id="metric-body-label">
+                SHOTS FIRED
+            </span>
+
+            <div class="metric-value"
+                 id="metric-bodies">
+
+                5
+
+            </div>
+
+        </div>
+
+        <div class="metric">
+
+            <span class="metric-label">
+                MECHANICAL ENERGY
+            </span>
+
+            <div class="metric-value"
+                 id="metric-energy">
+
+                0.00 <small>J</small>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- MAIN DASHBOARD -->
+
+    <main class="dashboard">
+
+        <!-- SIMULATION ARENA -->
+
+        <section class="arena-section">
+
+            <div class="panel-header">
+
+                <h2>Simulation Arena</h2>
+
+                <span class="technical-label">
+
+                    FIXED STEP | 240 Hz
+
+                </span>
+
+            </div>
+
+            <div class="stage">
+
+                <canvas id="simulation"
+                        width="1000"
+                        height="630">
+
+                    Interactive rigid-body physics
+                    simulation.
+
+                </canvas>
+
+            </div>
+
+            <!-- PRIMARY SIMULATION CONTROLS -->
+
+            <div class="simulation-toolbar">
+
+                <button id="pause" type="button">
+
+                    Pause
+
+                </button>
+
+                <button id="step" type="button">
+
+                    Step
+
+                </button>
+
+                <button id="reset" type="button">
+
+                    Reset
+
+                </button>
+
+                <button id="build"
+                        type="button"
+                        class="button-primary"
+                        disabled
+                        title="Structure editor not yet enabled">
+
+                    Build Structure
+
+                </button>
+
+            </div>
+
+            <p id="status"
+               class="simulation-status">
+
+                Starting simulation...
+
+            </p>
+
+            <p id="performance-warning"
+               role="status"
+               aria-live="polite"
+               hidden>
+
+            </p>
+
+        </section>
+
+        <!-- EXPERIMENT CONTROLS -->
+
+        <aside class="control-panel">
+
+            <div class="panel-header">
+
+                <h2>Experiment Controls</h2>
+
+            </div>
+
+            <div class="controls">
+
+                <div class="control-group">
+
+                    <label for="scene">
+
+                        Experiment
+
+                    </label>
+
+                    <select id="scene">
+
+                        <option value="slingshot" selected>
+                            Slingshot Destruction
+                        </option>
+
+                        <option value="billiards">
+                            Billiards
+                        </option>
+
+                        <option value="jitter">
+                            Jitter Guard Test
+                        </option>
+
+                        <option value="orbits">
+                            N-Body Gravity
+                        </option>
+
+                        <option value="springs">
+                            Spring Network
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="control-group">
+
+                    <label for="integrator">
+
+                        Numerical Integrator
+
+                    </label>
+
+                    <select id="integrator">
+
+                        <option value="cromer" selected>
+                            Euler-Cromer
+                        </option>
+
+                        <option value="verlet">
+                            Velocity Verlet
+                        </option>
+
+                        <option value="euler">
+                            Euler
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="section-divider"></div>
+
+                <div class="control-group">
+
+                    <label for="restitution">
+
+                        Restitution
+
+                        <span id="restitution-label">
+                            0.35
+                        </span>
+
+                    </label>
+
+                    <input id="restitution"
+                           type="range"
+                           min="0"
+                           max="1"
+                           step="0.05"
+                           value="0.35">
+
+                </div>
+
+                <div class="control-group">
+
+                    <label for="speed">
+
+                        Simulation Speed
+
+                        <span id="speed-label">
+                            1.00×
+                        </span>
+
+                    </label>
+
+                    <input id="speed"
+                           type="range"
+                           min="0.25"
+                           max="2"
+                           step="0.25"
+                           value="1">
+
+                </div>
+                
+                <div id="launch-controls">
+
+                <div class="section-divider"></div>
+
+                <h3>Projectile Configuration</h3>
+
+                <div class="control-group">
+                    <label for="projectile-mass">
+                        Projectile Mass (kg)
+                    </label>
+
+                    <input id="projectile-mass"
+                          type="number"
+                          min="0.25"
+                          max="5"
+                          step="0.25"
+                          value="1">
+                </div>
+
+                <div class="control-group">
+                    <label for="launch-angle">
+                        Launch Angle (°)
+                    </label>
+
+                    <input id="launch-angle"
+                          type="number"
+                          min="0"
+                          max="85"
+                          step="1"
+                          value="35">
+                </div>
+
+                <div class="control-group">
+                    <label for="launch-velocity">
+                        Launch Velocity (m/s)
+                    </label>
+
+                    <input id="launch-velocity"
+                          type="number"
+                          min="0.5"
+                          max="17.5"
+                          step="0.5"
+                          value="14">
+                </div>
+
+                <div class="launch-readouts">
+
+                    <div>
+                        <span>Initial Momentum</span>
+                        <strong id="launch-momentum">
+                            14.00 kg·m/s
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Initial Kinetic Energy</span>
+                        <strong id="launch-energy">
+                            98.00 J
+                        </strong>
+                    </div>
+
+                </div>
+
+                <button id="precise-launch"
+                        class="button-primary"
+                        type="button">
+                    Launch Projectile
+                </button>
+
+            </div>
+
+                <div class="control-group">
+
+                    <label for="count">
+
+                        Ball Count
+
+                        <span id="count-label">
+                            20
+                        </span>
+
+                    </label>
+
+                    <input id="count"
+                           type="range"
+                           min="20"
+                           max="200"
+                           step="10"
+                           value="20">
+
+                </div>
+
+                <div class="control-group">
+
+                    <label for="gravity">
+
+                        Gravity Strength (G)
+
+                        <span id="gravity-label">
+                            1.00
+                        </span>
+
+                    </label>
+
+                    <input id="gravity"
+                           type="range"
+                           min="0.1"
+                           max="2"
+                           step="0.1"
+                           value="1">
+
+                </div>
+
+                <div class="control-group">
+
+                    <label for="stiffness">
+
+                        Spring Stiffness
+
+                        <span id="stiffness-label">
+                            8 N/m
+                        </span>
+
+                    </label>
+
+                    <input id="stiffness"
+                           type="range"
+                           min="1"
+                           max="40"
+                           step="1"
+                           value="8">
+
+                </div>
+
+                <div class="section-divider"></div>
+
+                <h3>Physics Settings</h3>
+
+                <label class="toggle-row"
+                       for="guard">
+
+                    <input id="guard"
+                           type="checkbox"
+                           checked>
+
+                    Jitter Guard
+
+                </label>
+
+                <label class="toggle-row"
+                       for="conservative">
+
+                    <input id="conservative"
+                           type="checkbox">
+
+                    Conservative Test Mode
+
+                </label>
+
+                <p class="control-note">
+
+                    Conservative mode disables collision
+                    friction and uses elastic impacts.
+                    Multi-contact numerical drift may
+                    still occur.
+
+                </p>
+
+            </div>
+
+        </aside>
+
+    </main>
+
+    <!-- EXPANDABLE ANALYSIS PANELS -->
+
+    <section class="analysis-panels">
+
+        <details class="analysis-panel">
+
+            <summary>
+
+                Energy Analysis
+
+                <span class="summary-description">
+
+                    Mechanical energy over time
+
+                </span>
+
+            </summary>
+
+            <div class="analysis-content">
+
+                <div id="energy-panel">
+
+                    <canvas id="energy-chart"
+                            width="1000"
+                            height="220">
+
+                        Live mechanical energy graph.
+
+                    </canvas>
+
+                </div>
+
+                <p class="control-note">
+
+                    Mechanical energy may decrease during
+                    inelastic collisions. The measurement
+                    baseline resets after projectile
+                    launches or body removal.
+
+                </p>
+
+            </div>
+
+        </details>
+
+        <details class="analysis-panel">
+
+            <summary>
+
+                Physics Diagnostics
+
+                <span class="summary-description">
+
+                    Numerical measurements and conservation
+
+                </span>
+
+            </summary>
+
+            <div class="analysis-content">
+
+                <div class="diagnostics-toolbar">
+
+                    <label class="toggle-row"
+                           for="debug">
+
+                        <input id="debug"
+                               type="checkbox">
+
+                        Detailed Debug HUD
+
+                    </label>
+
+                    <button id="report" type="button">
+
+                        Log Measurements
+
+                    </button>
+
+                </div>
+
+                <pre id="hud"></pre>
+
+            </div>
+
+        </details>
+
+        <details class="analysis-panel">
+
+            <summary>
+
+                Visualization Settings
+
+                <span class="summary-description">
+
+                    Scientific display options
+
+                </span>
+
+            </summary>
+
+            <div class="analysis-content visualization-grid">
+
+              <label class="toggle-row">
+                  <input id="show-trails" type="checkbox" checked>
+                  Motion Trails
+              </label>
+
+              <label class="toggle-row">
+                  <input id="show-velocity" type="checkbox">
+                  Velocity Vectors
+              </label>
+
+              <label class="toggle-row">
+                  <input id="show-energy" type="checkbox" checked>
+                  Energy Graph
+              </label>
+
+              <label class="toggle-row">
+                  <input id="show-grid" type="checkbox" checked>
+                  Coordinate Grid
+              </label>
+
+              <label class="toggle-row">
+                  <input id="show-mass" type="checkbox" checked>
+                  Mass Labels
+              </label>
+
+              <label class="toggle-row">
+                  <input id="show-com" type="checkbox">
+                  Center of Mass
+              </label>
+
+              <label class="toggle-row">
+                  <input id="show-angular" type="checkbox">
+                  Angular Velocity
+              </label>
+
+              <label class="toggle-row">
+                  <input id="show-effects" type="checkbox" checked>
+                  Impact Effects
+              </label>
+
+          </div>
+
+        </details>
+
+        <details class="analysis-panel">
+
+            <summary>
+
+                Controls and Instructions
+
+                <span class="summary-description">
+
+                    Pointer and keyboard interaction
+
+                </span>
+
+            </summary>
+
+            <div class="analysis-content">
+
+                <h3>How to Play</h3>
+
+                <p>
+
+                    Click or touch near the slingshot
+                    launcher. Pull backward to adjust
+                    the launch velocity and direction,
+                    then release to fire.
+
+                </p>
+
+                <p>
+
+                    Use projectile impacts to topple
+                    structures and activate impact sensors.
+
+                    Reset the experiment to repeat the
+                    initial configuration.
+
+                </p>
+
+                <div class="keyboard-grid">
+
+                    <div>
+
+                        <kbd>Space</kbd>
+                        Pause / Resume
+
+                    </div>
+
+                    <div>
+
+                        <kbd>.</kbd>
+                        Single Step
+
+                    </div>
+
+                    <div>
+
+                        <kbd>R</kbd>
+                        Reset
+
+                    </div>
+
+                    <div>
+
+                        <kbd>+</kbd>
+                        <kbd>-</kbd>
+                        Simulation Speed
+
+                    </div>
+
+                    <div>
+
+                        <kbd>W</kbd>
+                        <kbd>S</kbd>
+                        Launch Angle
+
+                    </div>
+
+                    <div>
+
+                        <kbd>A</kbd>
+                        <kbd>D</kbd>
+                        Launch Power
+
+                    </div>
+
+                    <div>
+
+                        <kbd>Enter</kbd>
+                        Launch
+
+                    </div>
+
+                    <div>
+
+                        <kbd>Esc</kbd>
+                        Cancel Aim
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </details>
+
+    </section>
+
+    <footer class="app-footer">
+
+        <span>PHYS 311 | Classical Mechanics</span>
+
+        <span>University of Tennessee, Knoxville</span>
+
+    </footer>
+
+</div>
+
+<script type="module" src="./main.js"></script>
 
 </body>
+
 </html>

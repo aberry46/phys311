@@ -1,111 +1,246 @@
 export class EnergyChart {
-  constructor(canvas) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.history = [];
-    this.maxPoints = 600;
-  }
+    constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.history = [];
+        this.maxPoints = 600;
 
-  reset() {
-    this.history = [];
-  }
+        this.series = [
+            {
+                key: 'total',
+                label: 'Total',
+                color: '#ff8200',
+                dash: [],
+                visible: true
+            },
+            {
+                key: 'translation',
+                label: 'Translational KE',
+                color: '#60a5fa',
+                dash: [8, 4],
+                visible: true
+            },
+            {
+                key: 'rotation',
+                label: 'Rotational KE',
+                color: '#c084fc',
+                dash: [3, 4],
+                visible: true
+            },
+            {
+                key: 'potential',
+                label: 'Potential',
+                color: '#4ade80',
+                dash: [12, 4, 3, 4],
+                visible: true
+            }
+        ];
 
-  record(world) {
-    const energy = world.totalEnergy();
-
-    if (!Number.isFinite(energy)) return;
-
-    this.history.push({
-      t: world.time,
-      energy
-    });
-
-    if (this.history.length > this.maxPoints) {
-      this.history.shift();
-    }
-  }
-
-  draw() {
-    const ctx = this.ctx;
-    const W = this.canvas.width;
-    const H = this.canvas.height;
-
-    ctx.fillStyle = '#0b1020';
-    ctx.fillRect(0, 0, W, H);
-
-    if (this.history.length < 2) return;
-
-    const energies = this.history.map(p => p.energy);
-    const times = this.history.map(p => p.t);
-
-    let minE = Math.min(...energies);
-    let maxE = Math.max(...energies);
-
-    if (Math.abs(maxE - minE) < 1e-9) {
-      minE -= 1;
-      maxE += 1;
+        this.createLegend();
     }
 
-    const minT = times[0];
-    const maxT = times[times.length - 1];
-    const spanT = Math.max(maxT - minT, 1e-9);
+    createLegend() {
+        const legend = document.createElement('div');
+        legend.className = 'energy-legend';
 
-    const margin = 35;
-    const width = W - 2 * margin;
-    const height = H - 2 * margin;
+        for (const series of this.series) {
+            const label = document.createElement('label');
+            const checkbox = document.createElement('input');
 
-    const sx = t =>
-      margin + ((t - minT) / spanT) * width;
+            checkbox.type = 'checkbox';
+            checkbox.checked = series.visible;
+            checkbox.style.accentColor = series.color;
 
-    const sy = E =>
-      H - margin - ((E - minE) / (maxE - minE)) * height;
+            checkbox.addEventListener('change', () => {
+                series.visible = checkbox.checked;
+                this.draw();
+            });
 
-    // Graph axes
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 1;
+            const name = document.createElement('span');
+            name.textContent = series.label;
+            name.style.color = series.color;
 
-    ctx.beginPath();
-    ctx.moveTo(margin, margin);
-    ctx.lineTo(margin, H - margin);
-    ctx.lineTo(W - margin, H - margin);
-    ctx.stroke();
+            label.append(checkbox, name);
+            legend.appendChild(label);
+        }
 
-    // Energy curve
-    ctx.strokeStyle = '#4ade80';
-    ctx.lineWidth = 2;
+        this.canvas.before(legend);
+    }
 
-    ctx.beginPath();
+    reset() {
+        this.history = [];
+    }
 
-    this.history.forEach((point, i) => {
-      const x = sx(point.t);
-      const y = sy(point.energy);
+    record(world) {
+        const data = world.diagnostics();
 
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
+        const point = {
+            t: world.time,
+            total: data.energy,
+            translation: data.translationalEnergy,
+            rotation: data.rotationalEnergy,
+            potential: data.potentialEnergy
+        };
 
-    ctx.stroke();
+        if (!Object.values(point).every(Number.isFinite)) {
+            return;
+        }
 
-    // Labels
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '12px monospace';
+        this.history.push(point);
 
-    ctx.fillText(
-      `Max: ${maxE.toFixed(2)} J`,
-      margin + 5,
-      18
-    );
+        if (this.history.length > this.maxPoints) {
+            this.history.shift();
+        }
+    }
 
-    ctx.fillText(
-      `Min: ${minE.toFixed(2)} J`,
-      margin + 170,
-      18
-    );
+    draw() {
+        if (!this.canvas.clientWidth ||
+            !this.canvas.clientHeight) return;
 
-    ctx.fillText(
-      `Time: ${maxT.toFixed(2)} s`,
-      W - 160,
-      18
-    );
-  }
+        const ctx = this.ctx;
+        const W = this.canvas.width;
+        const H = this.canvas.height;
+
+        if (W < 100 || H < 80) return;
+
+        ctx.fillStyle = '#18181a';
+        ctx.fillRect(0, 0, W, H);
+
+        const active = this.series.filter(s => s.visible);
+
+        if (this.history.length < 2 || !active.length) {
+            ctx.fillStyle = '#b8b8bc';
+            ctx.font = '13px monospace';
+            ctx.textAlign = 'center';
+
+            ctx.fillText(
+                !active.length
+                    ? 'Select an energy series'
+                    : 'Awaiting simulation data',
+                W / 2,
+                H / 2
+            );
+
+            return;
+        }
+
+        const values = this.history.flatMap(
+            point => active.map(s => point[s.key])
+        );
+
+        let minE = Math.min(0, ...values);
+        let maxE = Math.max(0, ...values);
+
+        const padding = Math.max(
+            (maxE - minE) * 0.05, 0.01
+        );
+
+        minE -= padding;
+        maxE += padding;
+
+        const minT = this.history[0].t;
+        const maxT = this.history.at(-1).t;
+        const spanT = Math.max(maxT - minT, 1e-9);
+
+        const left = 65;
+        const right = 20;
+        const top = 25;
+        const bottom = 42;
+
+        const width = W - left - right;
+        const height = H - top - bottom;
+
+        const sx = t =>
+            left + (t - minT) / spanT * width;
+
+        const sy = energy =>
+            top + (maxE - energy) /
+            (maxE - minE) * height;
+
+        ctx.font = '11px monospace';
+
+        // Horizontal grid
+
+        for (let i = 0; i <= 4; i++) {
+            const y = top + i * height / 4;
+            const value = maxE - i * (maxE - minE) / 4;
+
+            ctx.strokeStyle = '#363639';
+            ctx.lineWidth = 1;
+
+            ctx.beginPath();
+            ctx.moveTo(left, y);
+            ctx.lineTo(W - right, y);
+            ctx.stroke();
+
+            ctx.fillStyle = '#b8b8bc';
+            ctx.textAlign = 'right';
+            ctx.fillText(value.toFixed(1), left - 8, y + 4);
+        }
+
+        // Vertical grid
+
+        for (let i = 0; i <= 5; i++) {
+            const x = left + i * width / 5;
+            const time = minT + i * spanT / 5;
+
+            ctx.strokeStyle = '#303033';
+
+            ctx.beginPath();
+            ctx.moveTo(x, top);
+            ctx.lineTo(x, H - bottom);
+            ctx.stroke();
+
+            ctx.fillStyle = '#b8b8bc';
+            ctx.textAlign = 'center';
+
+            ctx.fillText(
+                time.toFixed(1),
+                x,
+                H - bottom + 15
+            );
+        }
+
+        // Energy curves
+
+        for (const series of active) {
+            ctx.strokeStyle = series.color;
+            ctx.lineWidth = series.key === 'total' ? 2.5 : 1.8;
+            ctx.setLineDash(series.dash);
+
+            ctx.beginPath();
+
+            this.history.forEach((point, index) => {
+                const x = sx(point.t);
+                const y = sy(point[series.key]);
+
+                if (index === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+
+            ctx.stroke();
+        }
+
+        ctx.setLineDash([]);
+
+        // Axis labels
+
+        ctx.fillStyle = '#e5e5e5';
+        ctx.textAlign = 'center';
+
+        ctx.fillText(
+            'Simulation Time (s)',
+            left + width / 2,
+            H - 6
+        );
+
+        ctx.save();
+        ctx.translate(14, top + height / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('Energy (J)', 0, 0);
+        ctx.restore();
+
+        ctx.textAlign = 'left';
+        ctx.fillText('MECHANICAL ENERGY ANALYSIS', left, 14);
+    }
 }
