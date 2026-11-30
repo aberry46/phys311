@@ -1,53 +1,178 @@
-# PHYS 311 | Slingshot Destruction Decision Log
+# Engineering Decision Log
 
-**Week 12 Build Sprint**  
-**Source Directory:** `project/`
+**PHYS 311 | Slingshot Destruction**
 
-## Decision 1: Keep the existing modular physics engine
+This document records the major implementation decisions, their motivations, and the associated engineering trade-offs.
 
-**Planned:** Build the final project on the reusable body, world, force, integrator, collision, and rendering modules from earlier labs.  
-**Did:** Extended the existing engine with rotating rectangular rigid bodies, ground interactions, target sensors, and a slingshot-specific scene.  
-**Why:** Reusing tested components kept the MUST tier achievable and made individual physics experiments possible.
+## Decision 1: Preserve the Modular Physics Engine
 
-## Decision 2: Use four collision iterations in gameplay
+**Planned:** Extend the numerical physics engine developed throughout the course.
 
-**Planned:** Use multiple contact-resolution passes to prevent unstable stacking.  
-**Did:** Compared 1, 4, and 8 iterations at several timesteps, then selected four iterations at DT = 1/240 s for the slingshot scene.  
-**Why:** Four iterations gave a reasonable compromise between penetration, solver work, and energy drift. In the baseline normal-mode 10-second test, the four-iteration final drift was 0.27851% versus 0.43965% at eight iterations, with somewhat greater penetration.
+**Did:** Retained independent modules for bodies, forces, integrators, collisions, world management, rendering, and interactions.
 
-## Decision 3: Adjust conservative contact correction rather than rewriting impulses
+**Why:** Modular implementation allows individual physical behaviors to be tested independently and reduces the risk of unrelated changes introducing numerical errors.
 
-**Planned:** Diagnose the source of sustained-contact energy drift before changing the collision equations.  
-**Did:** Instrumented kinetic and potential energy across the collision phase. Added conservative-only ground slop of 0.0005 m and rectangle-rectangle correction settings of 0.002 m slop and 0.25 correction fraction. Normal-mode corrections were left unchanged.  
-**Why:** Measurements showed that position corrections, not measured collision impulse kinetic-energy changes, were producing positive drift in the conservative stacked-block test. At DT = 1/240 s with four iterations, conservative drift fell from 10.40275% to 0.64152%. The accepted tradeoff was approximately 0.5 mm maximum ground penetration in that test.
+## Decision 2: Fixed-Timestep Integration
 
-## Decision 4: Separate gameplay energy loss from conservation error
+**Planned:** Maintain consistent numerical behavior independently of rendering performance.
 
-**Planned:** Provide an energy HUD that helps users interpret conservation.  
-**Did:** Labeled normal-mode values as mechanical energy change and reserved energy drift/tolerance highlighting for conservative mode. Added a detailed breakdown of translational kinetic, rotational kinetic, and potential energy, plus collision diagnostics.  
-**Why:** Inelastic collisions and friction intentionally dissipate energy; labeling that decrease as a numerical conservation failure would be misleading.
+**Did:** Used a fixed timestep of 1/240 s with an accumulator-based animation loop.
 
-## Decision 5: Preserve a fixed timestep during CPU throttling
+**Why:** Variable frame durations can introduce inconsistent integration errors and undermine numerical comparisons.
 
-**Planned:** Keep numerical integration independent of variable browser frame durations.  
-**Did:** Retained a fixed 1/240 s physics step, limited the wall-clock catch-up budget to 50 ms and 30 physics steps per rendered frame, and exposed cumulative discarded real time in the HUD and warning banner.  
-**Why:** Capping catch-up prevents overload and preserves fixed-step integration. It may slow simulation time relative to real time on throttled hardware, so the limitation must be visible rather than hidden.
+**Trade-off:** Slow browser frames may cause simulated time to fall behind real time.
 
-## Decision 6: Cap long-session projectile accumulation
+## Decision 3: Contact Iteration Count
 
-**Planned:** Permit repeated shots without performance degradation from unlimited abandoned bodies.  
-**Did:** Tagged launched projectiles, removed escaped ones, and capped retained projectiles at 20, removing the oldest when needed. A browser session showed 30 shots and 25 total bodies, consistent with 20 projectiles plus five initial scene bodies.  
-**Why:** Pairwise collision work grows as body count increases. A cap supports longer interactive sessions while preserving the initial structure and target sensors.
+**Planned:** Improve contact resolution for stacked rigid bodies.
 
-## Decision 7: Prioritize verification over additional game features
+**Did:** Evaluated one, four, and eight contact iterations and selected four for the slingshot experiment.
 
-**Planned:** Complete core gameplay and then consider extra structures, levels, and presentation polish.  
-**Did:** Finished the existing MUST features, numerical validation, diagnostic controls, keyboard launch alternative, and performance checks. Deferred new levels and advanced solver redesign.  
-**Why:** The original seven checks remain passing, but conservative stacked-contact drift is not zero and longer-duration edge cases still exist. Reliable, documented behavior is preferable to adding unverified complexity before the deadline.
+**Why:** Four iterations provided a reasonable compromise between penetration correction, numerical stability, and computational cost.
 
-## Known Tradeoffs
+## Decision 4: Improve Resting-Contact Stability
 
-- Conservative stacked-contact drift is approximately 0.64152% over the tested 10-second, three-block case at DT = 1/240 s and four iterations; this is not a guarantee across all scenes.
-- Small penetration tolerances are intentional and can become inadequate under different masses, geometries, or timesteps.
-- A 20-projectile cap may remove a projectile that is still in motion if the user fires many shots.
-- Heavy CPU throttling can cause the simulation to run slower than real time; the warning reports discarded time.
+**Planned:** Reduce spontaneous structural motion and improve the stability of resting blocks.
+
+**Did:** Revised low-speed restitution handling and combined two nearly resting contact points into a midpoint contact during normal gameplay.
+
+**Why:** Repeated low-speed impulses and sequential contact corrections caused unnecessary rotation and displacement.
+
+In the Euler-Cromer idle experiment, maximum displacement decreased from 0.241519 m to 0.019686 m, an improvement of approximately 91.85%.
+
+**Trade-off:** Maximum ground penetration increased slightly from 0.02901 mm to 0.04816 mm in the tested configuration.
+
+## Decision 5: Preserve the Conservative Collision Experiment
+
+**Planned:** Provide an elastic, frictionless comparison mode.
+
+**Did:** Preserved restitution of one and disabled collision friction in conservative mode. Earlier conservative-specific positional correction tolerances were retained.
+
+**Why:** The mode illustrates the distinction between ideal elastic collision impulses and the numerical behavior of a complete discrete contact solver.
+
+**Trade-off:** Sustained multi-contact energy drift and structural instability remain unresolved.
+
+A complete persistent-contact or constraint-based solver was deferred.
+
+## Decision 6: Select Euler-Cromer as the Default
+
+**Planned:** Initially use Velocity Verlet as the primary numerical integrator.
+
+**Did:** Changed the default integrator to Euler-Cromer following peer feedback and comparative stability testing.
+
+**Why:** Velocity Verlet demonstrated superior energy conservation for smooth oscillator motion, but Euler-Cromer produced the smallest resting-structure displacement and final energy drift in the final gameplay idle experiment.
+
+All three integrators remain available for scientific comparison.
+
+## Decision 7: Separate Gameplay and Conservative Energy Measurements
+
+**Planned:** Display energy conservation diagnostics.
+
+**Did:** Distinguished mechanical energy change during gameplay from energy drift during conservative tests.
+
+**Why:** Inelastic restitution and friction intentionally dissipate mechanical energy. Applying a conservative energy tolerance to normal gameplay would be misleading.
+
+Energy was additionally decomposed into translational kinetic, rotational kinetic, and potential energy.
+
+## Decision 8: Introduce an Editable Structure Configuration
+
+**Planned:** Initially provide a fixed collapsible structure.
+
+**Did:** Added an independent configuration architecture supporting custom structures, adjustable object geometry, mass, rotation, impact sensors, and six presets.
+
+**Why:** Custom experimental configurations allow investigation of structural stability, mass distribution, rotational inertia, and momentum transfer.
+
+Live physics bodies are reconstructed from configuration objects rather than directly modifying the original configuration.
+
+**Trade-off:** Custom structures remain in memory only and are lost when the browser refreshes.
+
+## Decision 9: Separate Build Mode from Simulation Mode
+
+**Planned:** Allow users to modify structures interactively.
+
+**Did:** Created a paused Build Mode with object selection, dragging, duplication, deletion, property editing, and geometric validation.
+
+**Why:** Editing live physics bodies would introduce uncontrolled changes in energy and momentum. Separate modes maintain clearly defined experimental initial conditions.
+
+Solid-body overlap detection prevents invalid initial intersections.
+
+**Trade-off:** Geometrically valid configurations are not necessarily mechanically stable.
+
+## Decision 10: Preserve Traditional and Numerical Launch Controls
+
+**Planned:** Implement an interactive slingshot launcher.
+
+**Did:** Retained pointer and keyboard launching while adding numerical mass, angle, and velocity inputs.
+
+**Why:** Traditional launching provides intuitive gameplay, while numerical controls permit reproducible experiments.
+
+Initial momentum and kinetic energy are calculated directly from the configured launch parameters.
+
+The maximum launch speed remains 17.5 m/s.
+
+## Decision 11: Develop a Scientific Dashboard
+
+**Planned:** Improve the appearance and accessibility of the browser interface.
+
+**Did:** Introduced a Tennessee-inspired visual design, live instrumentation, contextual controls, expandable analysis panels, scientific visualization toggles, and an object inspector.
+
+**Why:** The simulation should remain accessible as an interactive game without overwhelming users with technical diagnostics.
+
+Detailed scientific measurements remain available when needed.
+
+## Decision 12: Keep Visual Effects Independent of Physics
+
+**Planned:** Improve feedback when a target is activated.
+
+**Did:** Added expanding rings and decorative particles triggered by target activation.
+
+**Why:** Visual feedback improves clarity without modifying collision forces, momentum, or energy.
+
+**Trade-off:** General collision impulse visualization and physically simulated debris were deferred.
+
+## Decision 13: Limit Computational Growth
+
+**Planned:** Support repeated launching and custom structures.
+
+**Did:** Limited editable structures to 30 objects and retained projectiles to 20. Escaped projectiles are removed.
+
+The animation loop also limits wall-clock catch-up to 50 ms and 30 physics steps per frame.
+
+**Why:** Pairwise collision complexity increases with body count. These limits prevent uncontrolled computational growth.
+
+**Trade-off:** Older projectiles may be removed while still moving, and heavily throttled simulations may progress slower than real time.
+
+## Decision 14: Expand Numerical Validation
+
+**Planned:** Evaluate the physical behavior of the original project proposal.
+
+**Did:** Extended the original seven checks with convergence studies, 2,000 randomized collision trials, free-rotation tests, 18 stress simulations, 29 structure tests, and body-count performance benchmarks.
+
+**Why:** Isolated conservation checks alone cannot establish stability across complex contact configurations.
+
+The expanded test suite identifies both successful numerical behavior and unresolved limitations.
+
+## Decision 15: Freeze Major Feature Development
+
+**Planned:** Complete the final project within the course schedule.
+
+**Did:** Finalized the core rigid-body simulation, structure editor, launch instrumentation, visualization controls, and energy analysis.
+
+**Why:** Additional major physics features would increase development risk and reduce the time available for verification and documentation.
+
+## Deferred Features
+
+| Feature | Reason |
+| --- | --- |
+| Persistent-contact constraint solver | Requires substantial numerical redesign |
+| Continuous collision detection | Beyond the final project scope |
+| Permanent structure saving | Not necessary for the educational workflow |
+| Physical fragmentation | Adds significant collision complexity |
+| General collision impulse visualization | Requires additional solver instrumentation |
+| Extensive cross-device optimization | Limited testing time |
+
+## Final Assessment
+
+The final implementation prioritizes reproducible physical experiments, intuitive interaction, numerical transparency, and modular software architecture.
+
+The primary unresolved numerical issue is conservative-mode sustained multi-contact stability. Rather than conceal this limitation, the simulation provides diagnostics and supporting validation results that explain its origin.

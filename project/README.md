@@ -1,98 +1,229 @@
 # Slingshot Destruction
 
-**PHYS 311 Final Project | Interactive Rigid-Body Physics**
+**PHYS 311 | Final Project**  
+**University of Tennessee, Knoxville**
 
-**Live simulation:** https://aberry46.github.io/phys311/project/index.html  
-**Source:** https://github.com/aberry46/phys311/tree/main/project
+[Live Simulation](https://aberry46.github.io/phys311/project/index.html) |
+[Source Code](https://github.com/aberry46/phys311/tree/main/project) |
+[Numerical Validation](VALIDATION.md)
 
 ## Overview
 
-Slingshot Destruction is an interactive, Angry Birds-style 2D physics simulation. Launch projectiles into a collapsible wooden structure to hit two targets. The simulation emphasizes projectile motion, rigid-body rotation, torque, impulse-based collisions, restitution, friction, and numerical conservation diagnostics. It extends the reusable JavaScript engine from earlier PHYS 311 labs.
+Slingshot Destruction is an interactive two-dimensional rigid-body physics laboratory inspired by Angry Birds. Users launch projectiles into engineered structures, construct custom experiments, and investigate projectile motion, rotational dynamics, momentum transfer, collision impulses, and mechanical energy.
+
+The simulation extends the modular JavaScript physics engine developed throughout PHYS 311.
+
+![Simulation Dashboard](figures/dashboard.png)
+
+## Features
+
+- Interactive slingshot launching with analytical trajectory prediction.
+- Adjustable projectile mass, launch angle, and initial velocity.
+- Circle-circle, circle-rectangle, and rectangle-rectangle collisions.
+- Translational and rotational rigid-body dynamics.
+- Adjustable coefficient of restitution.
+- Static impact sensors and target detection.
+- Interactive structure construction and six predefined configurations.
+- Euler, Euler-Cromer, and Velocity Verlet integrators.
+- Real-time energy, momentum, and performance diagnostics.
+- Independent energy curves and scientific visualization controls.
+- Fixed-timestep simulation with pause, step, and reset functionality.
 
 ## Controls
 
-| Action | Input |
+| Action | Control |
 | --- | --- |
-| Aim and launch | Drag backward from the slingshot and release; touch is also supported |
-| Change launch angle | W / S |
-| Change launch power | A / D |
-| Launch with keyboard | Enter |
-| Cancel aim | Esc |
-| Pause or resume | Space or Pause button |
-| Single physics step while paused | Period (`.`) or Step button |
-| Reset | R or Reset button |
-| Change simulation speed | `+` / `-` or speed slider |
-| Physics diagnostics | Detailed Debug HUD checkbox or `?debug=1` |
-| Elastic/frictionless comparison | Conservative Test Mode checkbox or `?conservative=1` |
+| Aim and launch | Drag the slingshot backward and release |
+| Precise launch | Enter numerical parameters and select Launch Projectile |
+| Adjust launch angle | W / S |
+| Adjust launch power | A / D |
+| Keyboard launch | Enter |
+| Cancel aiming | Esc |
+| Pause or resume | Space |
+| Single physics step | Period (.) while paused |
+| Reset experiment | R |
+| Adjust simulation speed | + / - |
+| Edit structure | Build Structure button |
 
-The UI also offers Billiards, Jitter Guard Test, N-Body Gravity, and Spring Network scenes from earlier labs. Controls unrelated to the selected scene are disabled.
+![Projectile Aiming](figures/aiming.png)
 
-## Physics Implementation
+## Structure Builder
 
-- Fixed simulation timestep: **DT = 1/240 s**.
-- Integrators: Velocity Verlet (default), Euler-Cromer, and Euler.
-- Circle-circle, circle-rectangle, and rectangle-rectangle collisions.
-- Rotational impulse response for rectangular bodies, including moment of inertia and angular momentum.
-- Gravity, ground contact, target sensors, and collapsible structures.
-- Normal gameplay uses restitution and friction; mechanical energy may dissipate.
-- Conservative test mode uses restitution 1 and disables collision friction and nonconservative forces. Numerical drift from discrete collision/position correction remains possible.
-- Four contact-resolution iterations in the slingshot scene.
-- Projectile cleanup removes escaped projectiles and limits retained launched projectiles to 20.
-- Fixed-step catch-up is capped under slow frames, with discarded wall-clock time displayed in the HUD.
+Build Mode pauses the physics simulation and allows users to construct custom experimental configurations.
+
+Users can add columns, beams, blocks, spheres, and impact sensors; adjust mass, dimensions, rotation, and position; duplicate or delete objects; and enable grid snapping.
+
+| Builder control | Action |
+| --- | --- |
+| Click or touch | Select an object |
+| Drag | Reposition an object |
+| Arrow keys | Translate selected object |
+| Q / E | Rotate selected object |
+| Delete | Remove selected object |
+| Esc | Clear selection |
+| Run Experiment | Initialize the custom simulation |
+
+The editor calculates each dynamic object's moment of inertia and checks for overlapping solid bodies before allowing the experiment to begin.
+
+Custom structures are retained during the current browser session. Reset reconstructs the selected initial configuration, while refreshing the page restores the default structure.
+
+![Structure Builder](figures/builder.png)
+
+## Physics Model
+
+The simulation uses Newtonian mechanics and impulse-based rigid-body collisions.
+
+### Projectile Motion
+
+Uniform gravitational acceleration:
+
+    g = 9.81 m/s²
+
+Analytical trajectory prediction:
+
+    x(t) = x₀ + v₀ cos(θ)t
+    y(t) = y₀ + v₀ sin(θ)t - ½gt²
+
+### Translational and Rotational Dynamics
+
+    F = ma
+    τ = Iα
+
+Moment of inertia for rectangular bodies:
+
+    I = m(w² + h²)/12
+
+Moment of inertia for solid circular bodies:
+
+    I = mr²/2
+
+### Collision Response
+
+Collisions exchange linear and angular momentum through contact impulses.
+
+    Δp = J
+    ΔL = r × J
+
+Restitution controls the normal collision response. Normal gameplay also includes friction and low-speed resting-contact stabilization.
+
+### Mechanical Energy
+
+    K_trans = ½mv²
+    K_rot = ½Iω²
+    U_gravity = mgh
+
+    E = K_trans + K_rot + U
+
+System energy includes the appropriate potential-energy contributions for the selected experiment.
+
+The energy analysis panel independently displays total mechanical energy, translational kinetic energy, rotational kinetic energy, and potential energy.
+
+![Energy Analysis](figures/energy-analysis.png)
+
+## Numerical Configuration
+
+| Parameter | Value |
+| --- | --- |
+| Physics timestep | 1/240 s |
+| Default integrator | Euler-Cromer |
+| Slingshot contact iterations | 4 |
+| Default projectile mass | 1 kg |
+| Maximum launch velocity | 17.5 m/s |
+| Default restitution | 0.35 |
+| Maximum structure objects | 30 |
+| Maximum retained projectiles | 20 |
+
+## Validation
+
+The final numerical regression suite produced the following results:
+
+| Validation | Result |
+| --- | --- |
+| Fundamental physics checks | 7/7 passed |
+| Structure and overlap checks | 29/29 passed |
+| Randomized inelastic collisions | 2,000/2,000 passed |
+| Free rigid-body rotation | 3/3 passed |
+| Missed-shot independence | 6/6 passed |
+| Finite-state stress simulations | 18/18 remained finite |
+
+Measured numerical convergence orders:
+
+| Integrator | Expected | Measured |
+| --- | ---: | ---: |
+| Euler | 1 | 0.99572 |
+| Euler-Cromer | 1 | 1.00072 |
+| Velocity Verlet | 2 | 2.00001 |
+
+See [VALIDATION.md](VALIDATION.md) for experimental configurations, tolerances, quantitative results, and limitations.
+
+![Successful Projectile Impact](figures/impact.png)
 
 ## Run Locally
 
-Serve the `project/` directory using VS Code Live Server, then open `index.html`. JavaScript modules require an HTTP server; opening the HTML file directly may not work in all browsers.
-
-Run the numerical tests in a terminal from `project/`:
+From the repository's `project/` directory:
 
 ```bash
-node validation.js
-node contact-diagnostics.js
+python -m http.server 8000
 ```
 
-`validation.js` runs five experiments containing seven validation checks. `contact-diagnostics.js` runs a separate 10-second, three-block resting-contact experiment across different timesteps, collision iteration counts, and physics modes.
+Open:
 
-## Numerical Validation
+http://localhost:8000/index.html
 
-**Latest supplied validation output: 7/7 checks passed.**
+The application runs directly in a modern browser using JavaScript ES modules. No additional JavaScript packages are required.
 
-| Check | Result |
-| --- | --- |
-| Elastic linear momentum | 0 kg m/s error |
-| Elastic energy | 0 J error |
-| Angular momentum | 2.22044605 × 10^-16 kg m²/s error |
-| Projectile range (10 m/s at 45°) | Expected 10.19367992 m; measured 10.19367865 m |
-| Position at t = 1 s, DT = 1/240 | 3.42409772 × 10^-14 m error |
-| Inelastic linear momentum | 4.44089210 × 10^-16 kg m/s error |
-| Inelastic collision energy loss | 6.33661679 J |
+### Run Numerical Tests
 
-### Resting-contact stabilization
+Node.js is required for headless numerical validation.
 
-In the conservative three-block, 10-second experiment at **DT = 1/240 s** and **four contact iterations**, energy drift decreased from **10.40275% to 0.64152%** after adjusting conservative-mode position corrections. Collision-phase potential energy added decreased from **13.011494 J to 0.802396 J**. Maximum measured ground penetration increased from about **0.359 mm to 0.500 mm**. This demonstrates improved contact behavior for that test, not perfect conservation or a general convergence guarantee.
+```bash
+node tests/validation.js
+node tests/convergence.js
+node tests/extended-validation.js
+node tests/stability-tests.js
+node tests/structure-tests.js
+node tests/contact-diagnostics.js
+```
 
-## Debugging and Browser Performance
+## Project Architecture
 
-The optional HUD reports simulation time, bodies, FPS, momentum, energy components, angular momentum, impulses resolved per step, maximum speeds, and frame computation times. It distinguishes **mechanical energy change** in dissipative normal mode from **energy drift** in conservative mode.
-
-Browser checks demonstrated launches, block rotation, target detection, and rendering under **4× and 6× CPU slowdown**. One long-session test showed **254.51 s** of simulation time, **61,082 steps**, **30 shots**, **2/2 targets hit**, and **25 total bodies**. At 4× throttling, the performance warning reported **1.117 s of discarded wall-clock time**. Displayed 60 FPS is a sampled HUD reading rather than proof of uninterrupted 60 FPS.
+```text
+project/
+├── engine/       Numerical physics engine
+├── render/       Rendering and instrumentation
+├── tests/        Automated numerical experiments
+├── results/      Saved validation evidence
+├── figures/      Application screenshots
+├── spike/        Original physics prototype
+├── builder.js
+├── structure.js
+├── interaction.js
+├── input.js
+├── main.js
+├── index.html
+└── style.css
+```
 
 ## Known Limitations
 
-- The discrete contact solver permits small interpenetrations. Conservative energy drift is reduced, not eliminated, and is sensitive to timestep and contact conditions.
-- Normal gameplay is intentionally dissipative; a negative mechanical-energy change is not necessarily a numerical error.
-- The energy baseline resets when the scene is reset or the tracked system changes through projectile launch/removal; displayed percentages should be interpreted relative to that baseline.
-- Frame catch-up caps can slow simulation pacing under CPU throttling.
-- The projectile cap can remove an older projectile that is still moving.
-- Browser Content Security Policy warnings involving `eval` were observed, but their origin was not established.
+- Conservative-mode sustained multi-contact configurations can exhibit significant numerical energy drift.
+- Positional collision corrections can introduce artificial changes in gravitational potential energy.
+- Discrete collision detection does not guarantee accurate results for arbitrarily high velocities or extreme geometries.
+- Normal gameplay intentionally dissipates mechanical energy.
+- Energy measurement baselines reset when projectiles are launched or removed.
+- Computational performance depends on body count, contact complexity, and browser rendering overhead.
+- Custom configurations are not permanently saved.
+- Comprehensive cross-device and mobile verification remains incomplete.
 
-## Project Files
+## Supporting Documentation
 
-- `main.js`: Scene setup, controls, animation loop, and performance instrumentation
-- `interaction.js`: Pointer/touch and keyboard launching
-- `engine/`: Bodies, forces, integrators, collision solver, and World
-- `render/`: Canvas rendering, HUD, and energy chart
-- `validation.js`: Original numerical validation
-- `contact-diagnostics.js`: Resting-contact tests and solver comparisons
-- `PROGRESS.md`: Week 12 implementation status and measured results
-- `DECISIONS.md`: Planned / Did / Why engineering decisions
+- [VALIDATION.md](VALIDATION.md): Numerical experiments and measured results.
+- [DECISIONS.md](DECISIONS.md): Engineering decisions and trade-offs.
+- [REVIEW-RESPONSE.md](REVIEW-RESPONSE.md): Beta feedback and resulting improvements.
+- [PROGRESS.md](PROGRESS.md): Development history.
+
+## Credits
+
+Developed by Alexander Berry for PHYS 311 at the University of Tennessee, Knoxville.
+
+The simulation builds upon the numerical methods and modular physics-engine architecture developed during the course.
