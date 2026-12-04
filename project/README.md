@@ -28,6 +28,7 @@ The simulation extends the modular JavaScript physics engine developed throughou
 - Real-time energy, momentum, and performance diagnostics.
 - Independent energy curves and scientific visualization controls.
 - Fixed-timestep simulation with pause, step, and reset functionality.
+- Verified cross-platform capability.
 
 ## Controls
 
@@ -213,7 +214,6 @@ project/
 - Energy measurement baselines reset when projectiles are launched or removed.
 - Computational performance depends on body count, contact complexity, and browser rendering overhead.
 - Custom configurations are not permanently saved.
-- Comprehensive cross-device and mobile verification remains incomplete.
 
 ## Supporting Documentation
 

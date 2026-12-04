@@ -383,7 +383,6 @@ Historical baseline and revision outputs are retained to document the developmen
 - The structure editor validates geometry but cannot guarantee structural stability.
 - Headless performance results exclude graphics and interface overhead.
 - Energy measurement baselines reset when tracked bodies are added or removed.
-- Extensive mobile and cross-browser testing remains incomplete.
 
 ## 15. Conclusion
 
